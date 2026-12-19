@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as d from '../js/dates.js';
-import { Store } from '../js/store.js';
 import { edit, parseTasks, tasksOf } from '../js/tasks.js';
 import { Holidays } from '../js/holidays.js';
 import { WORDS, iconFor } from '../js/icons.js';
+import { example, find, makeStore } from './store.js';
 
 const year = (y, ...days) => days.map((d) => ({ date: `${y}-${d}`, global: true, types: ['Public'] }));
 const memory = () => {
@@ -67,7 +67,6 @@ test('printed sheets match the paper ones', () => {
   assert.equal(d.shiftSheets('month', '2027-01-05', 1, cal), '2027-12-01');
 });
 
-const example = readFileSync(new URL('../example-tasks.txt', import.meta.url), 'utf8');
 
 test('reads the example list', () => {
   const { pages, people, errors } = parseTasks(example);
@@ -86,19 +85,6 @@ test('reports lines it cannot read', () => {
   assert.equal(parseTasks('PEOPLE: Ann\n## A | b | daily | for: Bob\n- x').errors.length, 1);
 });
 
-const makeStore = async (text = example) => {
-  const data = { kv: new Map(), marks: new Map() };
-  const store = new Store({
-    get: async (s, k) => data[s].get(k),
-    set: async (s, k, v) => data[s].set(k, structuredClone(v)),
-    delete: async (s, k) => data[s].delete(k),
-    all: async (s) => [...data[s]],
-    replaceMarks: async (entries) => { data.marks = new Map(entries); },
-  });
-  assert.deepEqual(await store.importTasks(text), []);
-  return store;
-};
-const find = (store, text) => [...store.byId.values()].find((x) => x.task.text === text).task;
 
 test('importing again keeps the stickers, also when a task moved or went', async () => {
   const store = await makeStore('## A | a | daily\n- Read\n- Walk\n- Walk\n## B | b | daily\n- Cook\n');

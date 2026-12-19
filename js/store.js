@@ -37,9 +37,13 @@ export async function openBrowserStorage() {
       ]);
       return keys.map((key, i) => [key, values[i]]);
     },
-    replaceMarks: (entries) => run('marks', 'readwrite', (s) => {
-      s.clear();
-      for (const [key, value] of entries) s.put(value, key);
+    /** Several stickers at once; a missing value removes one. */
+    changeMarks: (entries, clear) => run('marks', 'readwrite', (s) => {
+      if (clear) s.clear();
+      for (const [key, value] of entries) {
+        if (value) s.put(value, key);
+        else s.delete(key);
+      }
     }),
   };
 }
@@ -58,6 +62,8 @@ export class Store extends EventTarget {
     this.byId = new Map(); // task id -> { task, page }; page is undefined for removed tasks
     this.me = 'a';
     this.lastBackup = 0;
+    this.unsent = null; // when syncing: 'list', 'settings' or markKey -> number of its last change
+    this.changes = 0;
   }
 
   async load() {
@@ -67,7 +73,63 @@ export class Store extends EventTarget {
     this.me = await this.storage.get('kv', 'me') || 'a';
     this.lastBackup = await this.storage.get('kv', 'lastBackup') || 0;
     this.marks = new Map(await this.storage.all('marks'));
+    const unsent = await this.storage.get('kv', 'unsent');
+    this.unsent = unsent ? new Map(unsent.map((item) => [item, 0])) : null;
     this.index();
+  }
+
+  // ---- syncing, see sync.js ----
+
+  /** Notes what still has to be sent to the other devices. */
+  async touch(...items) {
+    if (!this.unsent) return;
+    this.changes += 1;
+    for (const item of items) this.unsent.set(item, this.changes);
+    await this.storage.set('kv', 'unsent', [...this.unsent.keys()]);
+    this.dispatchEvent(new Event('unsent'));
+  }
+
+  /** Starts noting changes. "everything": also send what is here already. */
+  async track(everything) {
+    this.unsent = new Map();
+    await this.storage.set('kv', 'unsent', []);
+    if (everything && this.list) await this.touch('list', 'settings', ...this.marks.keys());
+  }
+
+  async untrack() {
+    this.unsent = null;
+    await this.storage.delete('kv', 'unsent');
+  }
+
+  /** Forgets sent items, unless they changed again in the meantime. */
+  async sent(batch) {
+    if (!this.unsent) return;
+    for (const [item, change] of batch) if (this.unsent.get(item) === change) this.unsent.delete(item);
+    await this.storage.set('kv', 'unsent', [...this.unsent.keys()]);
+  }
+
+  /** Takes over changes from another device: { list, settings, marks: [[markKey, mark or null]] }. */
+  async takeOver({ list, settings, marks }) {
+    const waiting = this.unsent || new Map();
+    if (settings && !waiting.has('settings')) {
+      await this.storage.set('kv', 'settings', settings);
+      this.settings = { ...defaultSettings(), ...settings };
+    }
+    if (list && !waiting.has('list')) {
+      await this.storage.set('kv', 'list', list);
+      this.list = list;
+      this.index();
+    }
+    const news = marks.filter(([key, mark]) => !waiting.has(key) && (mark || this.marks.has(key)));
+    if (news.length) {
+      await this.storage.changeMarks(news);
+      for (const [key, mark] of news) {
+        if (mark) this.marks.set(key, mark);
+        else this.marks.delete(key);
+      }
+    }
+    if (list || settings) this.changed('list');
+    else if (news.length) this.changed('marks');
   }
 
   set settings(settings) {
@@ -94,11 +156,12 @@ export class Store extends EventTarget {
     this.dispatchEvent(new CustomEvent('change', { detail: what }));
   }
 
-  async saveList(list) {
+  async saveList(list, withSettings = !this.list) {
     await this.storage.set('kv', 'list', list);
-    await this.storage.set('kv', 'settings', this.settings); // fixes the start date
+    if (withSettings) await this.storage.set('kv', 'settings', this.settings); // the first time this fixes the start date
     this.list = list;
     this.index();
+    await this.touch('list', ...(withSettings ? ['settings'] : []));
     this.changed('list');
   }
 
@@ -120,7 +183,7 @@ export class Store extends EventTarget {
     const before = this.list || { pages: [], gone: [] };
     keepIds(pages, [...before.pages, { name: '', bands: [{ tasks: before.gone }] }]);
     const kept = new Set(pages.flatMap(tasksOf).map((t) => t.id));
-    await this.saveList({ pages, gone: [...before.pages.flatMap(tasksOf), ...before.gone].filter((t) => !kept.has(t.id)) });
+    await this.saveList({ pages, gone: [...before.pages.flatMap(tasksOf), ...before.gone].filter((t) => !kept.has(t.id)) }, true);
     return [];
   }
 
@@ -128,6 +191,7 @@ export class Store extends EventTarget {
     const settings = { ...this.settings, ...changes };
     await this.storage.set('kv', 'settings', settings);
     this.settings = settings;
+    await this.touch('settings');
     this.changed('settings');
   }
 
@@ -148,12 +212,14 @@ export class Store extends EventTarget {
     const mark = { p, t: Date.now(), ...(design && { d: design }), ...(note && { n: note }) };
     this.marks.set(key, mark);
     await this.storage.set('marks', key, mark);
+    await this.touch(key);
     this.changed('marks');
   }
 
   async peel(key) {
     this.marks.delete(key);
     await this.storage.delete('marks', key);
+    await this.touch(key);
     this.changed('marks');
   }
 
@@ -218,7 +284,7 @@ export class Store extends EventTarget {
     this.changed('backup');
   }
 
-  /** Replaces everything on this device with a backup. Throws when the file isn't a usable backup. */
+  /** Replaces everything with a backup, on the synced devices too. Throws when the file isn't a usable backup. */
   async restore(data) {
     const ok = data?.app === DB && data.version === BACKUP_VERSION && Array.isArray(data.list?.gone)
       && Array.isArray(data.list.pages) && data.list.pages.every((p) => p.bands?.every((b) => Array.isArray(b.tasks)))
@@ -228,8 +294,10 @@ export class Store extends EventTarget {
     if (!ok) throw new Error('This is not a backup from this app.');
     await this.storage.set('kv', 'list', data.list);
     await this.storage.set('kv', 'settings', data.settings);
-    await this.storage.replaceMarks(data.marks);
+    await this.storage.changeMarks(data.marks, true);
+    const before = [...this.marks.keys()];
     await this.load();
+    await this.touch('list', 'settings', ...before, ...this.marks.keys());
     this.changed('list');
   }
 }

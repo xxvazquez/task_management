@@ -6,9 +6,11 @@ import {
 } from './dates.js';
 import { h, heading } from './dom.js';
 import { chooseSticker, editPage, editorCards } from './editor.js';
+import { connect } from './firebase.js';
 import { paperSheets } from './paper.js';
 import { circle, listenForTaps, refreshCircles } from './stickers.js';
 import { Store, openBrowserStorage } from './store.js';
+import { Sync } from './sync.js';
 import { pageWith } from './tasks.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,6 +19,7 @@ const SCREENS = { stick: 'Stick', tasks: 'Tasks', stats: 'Stats', sheets: 'Print
 
 const store = new Store(await openBrowserStorage());
 await store.load();
+const sync = new Sync(store, connect);
 
 const view = {
   screen: 'stick', kind: 'day', date: today(), sheetKind: 'day', sheetDate: today(), skip: new Set(), blank: false, month: '',
@@ -84,13 +87,63 @@ function holidayWarning(starts) {
   return missing.length > 0 && h('p', { class: 'hint', role: 'status' }, `Bank holidays for ${missing.join(', ')} are not loaded yet.`);
 }
 
+// ---- syncing ----
+const PASSWORD_LENGTH = 12;
+
+async function askPassword() {
+  let problem = '';
+  do {
+    const answer = await dialog({
+      title: sync.isNew ? 'Choose a shared password' : 'Shared password',
+      text: problem || (sync.isNew
+        ? 'It locks your tasks before they are sent. Both of you type it once on each device. Keep it safe: without it the shared tasks can’t be opened.'
+        : 'The one chosen on the first device.'),
+      body: [
+        textField('Password', { name: 'password', type: 'password', required: true, minlength: sync.isNew ? String(PASSWORD_LENGTH) : '1', maxlength: '200' }),
+        sync.isNew && textField('Again', { name: 'again', type: 'password', required: true, maxlength: '200' }),
+      ],
+    });
+    if (!answer) return;
+    const { password, again } = answer.data;
+    problem = sync.isNew && password !== again ? 'The two passwords are different.' : await sync.unlock(password, () => dialog({
+      title: 'Use the shared tasks?', text: 'They replace the tasks and stickers on this device. Save a backup first if you need these.', ok: 'Use shared',
+    }));
+  } while (problem);
+}
+
+async function signIn() {
+  await sync.signIn();
+  if (sync.state === 'password') await askPassword();
+}
+
+const syncButtons = () => {
+  if (sync.state === 'connecting') return [];
+  if (sync.state === 'password') return [button('Enter password', askPassword, { main: true })];
+  if (sync.state === 'on') return store.list ? [button('Stop on this device', () => sync.stop())] : [];
+  return [button('Sign in with Google', signIn, { main: true }), store.unsent && button('Stop on this device', () => sync.stop())];
+};
+
+function syncStatus() {
+  const waiting = store.unsent?.size || 0;
+  const text = {
+    off: '',
+    connecting: 'Connecting…',
+    password: `Signed in as ${sync.email}. The shared password is missing.`,
+    on: waiting ? `${waiting} ${waiting === 1 ? 'change' : 'changes'} waiting to be sent.` : `Signed in as ${sync.email}. Everything is saved.`,
+    error: sync.problem,
+  }[sync.state];
+  return text && h('p', { role: 'status' }, text);
+}
+
 function welcome() {
   return h('section', { class: 'card start' },
     h('h1', {}, 'Sticker tracker'),
-    h('p', {}, 'Put stickers on your tasks, see how you are doing and print the sheets. Everything stays on this device.'),
+    h('p', {}, 'Put stickers on your tasks, see how you are doing and print the sheets. Sign in to share them between your devices.'),
+    syncStatus(),
     countrySelect(),
     buttons(
-      button('Start empty', () => startEmpty(), { main: true }),
+      ...syncButtons(),
+      button('Start empty', () => startEmpty()),
       button('Try the example', async () => importTasks(await (await fetch('example-tasks.txt')).text())),
       button('Import a task file', importFile),
       button('Restore a backup', restoreBackup)));
@@ -107,6 +160,7 @@ function stickScreen() {
       kindChoice(view.kind, (kind) => update({ kind, date: today() })),
       stepper(period, (n) => update({ date: shiftPeriod(view.kind, start, n) }),
         start !== current && button(view.kind === 'day' ? 'Today' : 'Now', () => update({ date: today() })))),
+    sync.state === 'error' && syncStatus(),
     pages.some((p) => p.bands.some((b) => b.tasks.some((t) => t.repeat === 'weekdays'))) && holidayWarning([start]),
     !pages.length && h('p', { class: 'empty' }, 'No tasks here.'),
     h('div', { class: 'cards' }, pages.map((page) => h('section', { class: 'card' },
@@ -205,6 +259,10 @@ function settingsScreen() {
         onchange: (e) => store.setPerson(p.id, { name: e.target.value.trim() || p.name }),
       }),
       button('Sticker', () => chooseSticker(store, p.id), { 'aria-label': `Choose a sticker for ${p.name}` })))),
+    panel('Sync',
+      h('p', {}, 'Tasks, stickers and stats, the same on all your devices.'),
+      syncStatus(),
+      buttons(syncButtons())),
     panel('Days off work',
       countrySelect(),
       h('ul', { class: 'days' }, [...daysOff].sort().map((d) => h('li', {}, format(d, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }),
@@ -253,6 +311,8 @@ function render({ focus } = {}) {
   $('main').replaceChildren(...[screen()].flat(Infinity).filter(Boolean));
   document.body.dataset.screen = ready ? view.screen : 'welcome';
   fitPaper();
+  // Have the sign-in ready where its button is
+  if (sync.state === 'off' && (!ready || view.screen === 'settings')) connect().catch(() => {});
   if (focus) $('main').focus({ preventScroll: true });
 }
 
@@ -294,5 +354,10 @@ document.addEventListener('visibilitychange', () => {
   render();
 });
 navigator.storage?.persist?.();
+sync.addEventListener('change', () => {
+  if (!store.list || view.screen === 'settings' || sync.state === 'error') render();
+});
+addEventListener('online', () => (sync.state === 'error' ? sync.resume() : sync.send()));
 render();
 loadCountries();
+sync.resume();
