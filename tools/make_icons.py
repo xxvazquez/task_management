@@ -13,7 +13,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from make_pixels import ICONS as DRAWN
+from make_pixels import CREATURES, ICONS as DRAWN
 
 ROOT = Path(__file__).resolve().parent.parent
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -100,5 +100,9 @@ if __name__ == '__main__':
         out.append(f'<symbol id="{name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" '
                    f'stroke-linecap="round" stroke-linejoin="round">{body}</symbol>')
         out.append(f'<symbol id="px-{name}" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><path d="{runs(small[name])}"/></symbol>')
+    for name, drawing in CREATURES.items():
+        path = runs(drawing.strip('\n').split('\n'))
+        for prefix in ('', 'px-'):
+            out.append(f'<symbol class="creature" id="{prefix}{name}" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><path d="{path}"/></symbol>')
     (ROOT / 'icons.svg').write_text('\n'.join(out) + '\n</svg>\n')
     print(len(icons), 'icons:', ' '.join(icons))
