@@ -1,0 +1,40 @@
+/* PREVIEW: handheld-game look, on the Stick screen only until it is approved */
+@font-face { font-family: Pixel; src: url("fonts/Pixel.ttf"); }
+[data-screen="stick"] { --line: var(--ink); font: 16px/24px Pixel, Inter, monospace; font-synthesis: none; -webkit-font-smoothing: none;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+[data-screen="stick"] :is(h2, h3, b, strong, button) { font-weight: 400; letter-spacing: 0; }
+[data-screen="stick"] :is(#top, #tabs, .card, .choice) {
+  border: 12px solid transparent; background: #fff;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M1 1h13v13H1z'/%3E%3Cpath fill='%23111' d='M2 0h11v1H2zM2 14h11v1H2zM0 2h1v11H0zM14 2h1v11h-1zM1 1h1v1H1zM13 1h1v1h-1zM1 13h1v1H1zM13 13h1v1h-1zM3 2h9v1H3zM3 12h9v1H3zM2 3h1v9H2zM12 3h1v9h-1z'/%3E%3C/svg%3E") 4 fill / 12px;
+}
+[data-screen="stick"] #top { padding: 0 8px; margin: 8px 8px 0; top: 0; max-width: 1224px; }
+[data-screen="stick"] #top > span { color: var(--ink); font-size: 16px; }
+[data-screen="stick"] :is(#top, #tabs, .choice) button { color: var(--ink); background: none; border: 0; box-shadow: none; font-weight: 400;
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 4px; }
+/* the menu cursor */
+[data-screen="stick"] :is(#top, #tabs, .choice) button::before { content: "▶"; visibility: hidden; }
+[data-screen="stick"] :is(#top, #tabs, .choice) button:is([aria-pressed="true"], [aria-current])::before { visibility: visible; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 70% { opacity: 0; } }
+[data-screen="stick"] #top .sticker { display: none; }
+[data-screen="stick"] main { padding: 8px; }
+[data-screen="stick"] .choice { max-width: none; }
+[data-screen="stick"] .stepper { margin: 12px 0; justify-content: center; }
+[data-screen="stick"] .stepper strong { font-size: 16px; }
+[data-screen="stick"] .stepper > button:not(.button) { font-size: 24px; }
+[data-screen="stick"] .cards { column-gap: 16px; }
+[data-screen="stick"] .card { padding: 8px; margin-bottom: 16px; }
+[data-screen="stick"] .card h2 { font-size: 24px; line-height: 32px; border: 0; padding: 0 0 4px; }
+[data-screen="stick"] h3 { background: var(--ink); color: #fff; font-size: 16px; padding: 2px 8px; }
+[data-screen="stick"] .card li { border-bottom: 2px dotted var(--ink); padding: 6px 0; }
+[data-screen="stick"] .card li:last-child { border: 0; }
+[data-screen="stick"] .card li .icon { width: 32px; height: 32px; }
+[data-screen="stick"] .card .lines { display: none; }
+[data-screen="stick"] .card .pixels { display: block; }
+[data-screen="stick"] .note { font-size: 16px; line-height: 20px; color: var(--ink); }
+[data-screen="stick"] .button { border-width: 2px; }
+[data-screen="stick"] .circle { --d: 48px; border: 0; background: url("pixels/slot.png") 0 0 / 100% no-repeat; image-rendering: pixelated; }
+[data-screen="stick"] .circle.off { background-image: url("pixels/slot-off.png"); }
+[data-screen="stick"] .card .sticker { inset: 0; border: 0; transform: none; background: url("pixels/sticker-0.png") 0 0 / 100% no-repeat; image-rendering: pixelated; }
+[data-screen="stick"] .card .s1 { background-image: url("pixels/sticker-1.png"); }
+[data-screen="stick"] .card .sticker b { font-size: 24px; line-height: 48px; width: auto; height: auto; background: none; padding-left: 3px; }
+@media (prefers-reduced-motion: reduce) { [data-screen="stick"] button::before { animation: none !important; } }

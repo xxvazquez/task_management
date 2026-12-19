@@ -1,0 +1,50 @@
+# EXAMPLE TASK LIST
+# Copy this file, put in your own tasks and upload it in the app. It stays on your devices.
+#
+#   ==== Name ====                     a category, used when counting stickers
+#   ## Title | Subtitle | repeat       a group of tasks
+#                                      repeat: daily, weekdays, weekly, monthly, quarterly, twice-yearly
+#      | page: Name | band: Heading    optional: put groups on the same page, each under its own heading
+#   - Task                             a task with one circle
+#   - Task | small note | x2           a note under the task, and two circles
+#   - Task | icon: sun                 choose the icon
+#   - Other | write                    a line to write what it was
+
+
+==== Me ====
+
+## Good Morning | Start the day | daily | page: Morning & Evening | band: Morning
+- Drink a glass of water
+- Make the bed
+- Brush teeth | x2
+
+## Good Evening | Wind down | daily | page: Morning & Evening | band: Evening
+- Read | 10 minutes
+- Put the phone away
+- Other | write
+
+## Workdays | Pace yourself | weekdays | page: Workdays
+- Take a proper lunch break
+- Go for a walk
+
+
+==== Home ====
+
+## Daily Home | Quick jobs | daily | page: Home
+- Load the dishwasher
+- Wipe the table
+
+## Weekly Home | Bigger jobs | weekly | page: Weekly Home
+- Hoover
+- Clean the shower
+- Do the laundry | x2
+
+## Monthly Home | Once a month | monthly | page: Monthly Home
+- Clean the fridge
+- Dust the shelves
+
+## Seasonal Home | Every three months | quarterly | page: Seasonal Home | band: Every three months
+- Clean the windows
+
+## Seasonal Home | Every six months | twice-yearly | page: Seasonal Home | band: Every six months
+- Sort out the wardrobe

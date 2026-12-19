@@ -1,0 +1,33 @@
+// Every icon is in icons.svg, as lines ("sun") and as pixels ("px-sun").
+
+/** The names of all icons, for choosing one. */
+export async function iconNames() {
+  const svg = await (await fetch('icons.svg')).text();
+  return [...svg.matchAll(/id="(?!px-)([^"]+)"/g)].map((m) => m[1]);
+}
+
+// A fitting icon for a task that has none chosen. First match wins, so the more specific words come first
+export const WORDS = [
+  [/load .*dishwasher/, 'dishwasher-in'], [/empty .*dishwasher/, 'dishwasher-out'], [/dishwasher/, 'dishwasher'],
+  [/washing machine|laundry/, 'washing-machine'], [/dryer/, 'dryer'], [/filter/, 'filter'],
+  [/dark clothes/, 'shirt-dark'], [/clothes|shirt/, 'shirt'], [/mattress/, 'mattress'], [/pillow|cushion/, 'pillow'],
+  [/duvet/, 'duvet'], [/\bbed\b|sheets/, 'bed'], [/sofa|living/, 'sofa'], [/chair/, 'chair'], [/desk/, 'desk'],
+  [/towel/, 'towel'], [/cloths?\b/, 'cloth'], [/sponge/, 'sponge'], [/\bmat\b|rug/, 'mat'],
+  [/hoover|vacuum/, 'hoover'], [/sweep|broom/, 'broom'], [/mop/, 'mop'], [/dust/, 'duster'],
+  [/fridge|freezer/, 'fridge'], [/microwave/, 'microwave'], [/oven/, 'oven'], [/grill/, 'grill'],
+  [/cupboard|wardrobe/, 'cupboard'], [/rubbish|\bbins?\b|recycling/, 'bin'], [/radiator/, 'radiator'],
+  [/toilet/, 'toilet'], [/shower/, 'shower'], [/sink|washing up/, 'sink'], [/mirror/, 'mirror'],
+  [/window/, 'window'], [/handle|door/, 'handle'], [/wipe|worktop|surface|clean/, 'spray'], [/tidy|shop/, 'basket'],
+  [/plant|garden/, 'plant'], [/phone/, 'no-phone'], [/screen/, 'no-screen'], [/floss|teeth/, 'floss'],
+  [/cream/, 'jar'], [/\bface\b/, 'basin'], [/vitamin|supplement|tablet|medicine/, 'pill'],
+  [/walk|\brun\b/, 'walk'], [/stretch|yoga/, 'stretch'], [/gym|exercise/, 'dumbbell'],
+  [/water|drink/, 'glass'], [/coffee|\btea\b/, 'coffee'], [/soup/, 'soup'], [/lunch|eat\b/, 'plate'],
+  [/breakfast|dinner|meal|cook/, 'bowl'], [/read|study|book/, 'book'], [/sleep|night/, 'moon'],
+  [/date|fun|love/, 'heart'], [/talk|call|chat/, 'chat'], [/^take /, 'pill'], [/^other$/, 'pencil'],
+];
+
+export function iconFor(row) {
+  if (row.icon) return row.icon;
+  const text = row.text.toLowerCase();
+  return WORDS.find(([words]) => words.test(text))?.[1] || '';
+}
