@@ -70,7 +70,7 @@ function sheet(store, page, bands, side) {
   return h('section', { class: 'sheet', 'aria-label': `${page.name}, ${side.title} ${side.span}` },
     h('h2', {}, heading(page.name)),
     h('div', { class: 'every' }, EVERY[kind]),
-    h('div', { class: 'when' }, h('b', {}, side.title), h('span', {}, side.span)),
+    h('div', { class: 'when' }, h('b', {}, side.title), side.span && h('span', {}, side.span)),
     h('div', { class: 'heads', style: grid }, side.cols.map((c) => cell(c, h('i', {}, c.small), h('b', {}, c.bold)))),
     h('div', { class: 'rows' }, bands.map((band) => [
       band.label && h('h3', { style: { height: `${BAND}pt` } }, band.label),
