@@ -1,0 +1,8 @@
+# Private files: task lists, backups and printouts never belong in this repository
+/Tasks*
+/tasks*
+*backup*.json
+*.xlsx
+*.pdf
+.DS_Store
+node_modules/
