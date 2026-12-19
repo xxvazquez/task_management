@@ -7,49 +7,61 @@ export const button = (label, onclick, { main, ...props } = {}) => (
 
 export const buttons = (...items) => h('div', { class: 'buttons' }, items);
 
-/** A row of options with one chosen. */
 export const choice = (label, options, value, onchange) => (
   h('div', { class: 'choice', role: 'group', 'aria-label': label }, options.map(([id, name]) => (
     h('button', { type: 'button', 'aria-pressed': String(id === value), onclick: () => onchange(id) }, name)))));
 
-/** Previous / next around a label. */
 export const stepper = (label, onstep, ...extra) => h('div', { class: 'stepper' },
   h('button', { type: 'button', 'aria-label': 'Previous', onclick: () => onstep(-1) }, '‹'),
   h('strong', { 'aria-live': 'polite' }, label),
   h('button', { type: 'button', 'aria-label': 'Next', onclick: () => onstep(1) }, '›'),
   extra);
 
-export const checkbox = (label, checked, onchange) => h('label', {},
-  h('input', { type: 'checkbox', checked, onchange: (e) => onchange(e.target.checked) }), label);
+export const checkbox = (label, checked, onchange, name) => h('label', {},
+  h('input', { type: 'checkbox', checked, name, onchange: onchange && ((e) => onchange(e.target.checked)) }), label);
 
-export const select = (label, options, value, onchange) => h('label', { class: 'field' }, label,
-  h('select', { onchange: (e) => onchange(e.target.value) }, options.map(([id, name]) => (
-    h('option', { value: id, selected: id === value }, name)))));
+export const select = (label, options, value, onchange, name) => h('label', { class: 'field' }, label,
+  h('select', { name, onchange: onchange && ((e) => onchange(e.target.value)) }, options.map(([id, text]) => (
+    h('option', { value: id, selected: id === value }, text)))));
 
-/** A sticker: the person's pattern with their initial. Also used as their badge. */
-export function sticker(people, id, style) {
+export const textField = (label, props) => h('label', { class: 'field' }, label,
+  h('input', { type: 'text', autocomplete: 'off', maxlength: '60', ...props }));
+
+/** A question in a form with one answer. Options are [value, what to show, spoken name]. */
+export const radios = (label, name, options, value, look = '') => h('fieldset', { class: `radios ${look}` }, h('legend', {}, label),
+  h('div', {}, options.map(([id, content, spoken]) => h('label', {},
+    h('input', { type: 'radio', name, value: String(id), checked: String(id) === String(value), 'aria-label': spoken }),
+    h('span', {}, content)))));
+
+/** A sticker: the person's pattern with their initial or chosen picture. Also used as their badge. */
+export function sticker(people, id, { design, style } = {}) {
   const index = Math.max(0, people.findIndex((p) => p.id === id));
-  return h('span', { class: `sticker s${index}`, style }, h('b', {}, (people[index].name.trim()[0] || '').toUpperCase()));
+  const picture = design ?? people[index].design;
+  return h('span', { class: `sticker s${index}${picture ? ' picture' : ''}`, style },
+    picture ? icon(picture) : h('b', {}, (people[index].name.trim()[0] || '').toUpperCase()));
 }
 
 /** Icon, task and small note. "note" replaces the task's own note, e.g. with what was written. */
-export const taskLabel = (row, note = row.note) => h('div', { class: 'label' }, icon(iconFor(row)),
-  h('div', { class: 'text' }, h('div', { class: 'task' }, row.text), note && h('div', { class: 'note' }, note)));
+export const taskLabel = (task, note = task.note) => h('div', { class: 'label' }, icon(iconFor(task)),
+  h('div', { class: 'text' }, h('div', { class: 'task' }, task.text), note && h('div', { class: 'note' }, note)));
 
-/** Shows a dialog and waits for the answer: the text (or true), or null when cancelled. */
-export function dialog({ title, text, input, ok = 'OK', cancel = true }) {
+/**
+ * Shows a dialog and waits: null when cancelled, otherwise { action, data }. "action" is 'ok' or the id of one of
+ * the extra actions ([id, label]); "data" holds the values of the form fields in the body.
+ */
+export function dialog({ title, text, body, ok = 'OK', cancel = true, actions = [] }) {
   const box = document.getElementById('dialog');
-  const field = input && h('input', { type: 'text', 'aria-label': title, maxlength: '40', autocomplete: 'off' });
-  box.replaceChildren(h('form', { method: 'dialog' },
-    h('h2', {}, title), text && h('p', {}, text), field,
-    buttons(cancel && button('Cancel', () => box.close('')), h('button', { class: 'button main', value: 'ok' }, ok))));
+  const form = h('form', { method: 'dialog' },
+    h('h2', {}, title), text && h('p', {}, text), body,
+    buttons(h('button', { class: 'button main', value: 'ok' }, ok), cancel && button('Cancel', () => box.close('')),
+      actions.map(([id, label]) => h('button', { class: 'button', value: id, formNoValidate: true }, label))));
+  box.replaceChildren(form);
   box.returnValue = '';
   box.showModal();
-  field?.focus();
+  box.scrollTop = 0;
   return new Promise((resolve) => {
     box.addEventListener('close', () => {
-      if (box.returnValue !== 'ok') resolve(null);
-      else resolve(field ? field.value.trim() : true);
+      resolve(box.returnValue ? { action: box.returnValue, data: Object.fromEntries(new FormData(form)) } : null);
     }, { once: true });
   });
 }

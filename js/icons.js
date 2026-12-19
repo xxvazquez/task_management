@@ -1,9 +1,13 @@
 // Every icon is in icons.svg, as lines ("sun") and as pixels ("px-sun").
 
-/** The names of all icons, for choosing one. */
-export async function iconNames() {
-  const svg = await (await fetch('icons.svg')).text();
-  return [...svg.matchAll(/id="(?!px-)([^"]+)"/g)].map((m) => m[1]);
+let names;
+/** The names of all pictures, for choosing one: { creatures, icons }. */
+export function iconNames() {
+  names ||= fetch('icons.svg').then((r) => r.text()).then((svg) => {
+    const find = (pattern) => [...svg.matchAll(pattern)].map((m) => m[1]);
+    return { creatures: find(/class="creature" id="(?!px-)([^"]+)"/g), icons: find(/<symbol id="(?!px-)([^"]+)"/g) };
+  });
+  return names;
 }
 
 // A fitting icon for a task that has none chosen. First match wins, so the more specific words come first
@@ -26,8 +30,8 @@ export const WORDS = [
   [/date|fun|love/, 'heart'], [/talk|call|chat/, 'chat'], [/^take /, 'pill'], [/^other$/, 'pencil'],
 ];
 
-export function iconFor(row) {
-  if (row.icon) return row.icon;
-  const text = row.text.toLowerCase();
+export function iconFor(task) {
+  if (task.icon) return task.icon;
+  const text = task.text.toLowerCase();
   return WORDS.find(([words]) => words.test(text))?.[1] || '';
 }

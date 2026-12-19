@@ -32,25 +32,25 @@ const details = new WeakMap(); // circle -> what it stands for
 const busy = new WeakMap(); // circle -> true while its sticker is coming off
 
 function draw(store, el) {
-  const { row, slot, key, period } = details.get(el);
+  const { task, slot, key, period } = details.get(el);
   const mark = store.marks.get(key);
   const { people } = store.settings;
   const who = mark && people.find((p) => p.id === mark.p)?.name;
-  el.replaceChildren(...(mark ? [sticker(people, mark.p, { '--tilt': `${tilt(key)}deg` })] : []));
+  el.replaceChildren(...(mark ? [sticker(people, mark.p, { design: mark.d || '', style: { '--tilt': `${tilt(key)}deg` } })] : []));
   el.setAttribute('aria-pressed', String(Boolean(mark)));
   el.setAttribute('aria-label', [
-    row.text, row.times > 1 && `circle ${slot + 1}`, period, mark?.n, who && `sticker by ${who}`,
+    task.text, task.times > 1 && `circle ${slot + 1}`, period, mark?.n, who && `sticker by ${who}`,
   ].filter(Boolean).join(', '));
 }
 
 /** One circle. "period" is the spoken date, e.g. "Monday 4 January". */
-export function circle(store, { row, repeat, start, slot, period }) {
-  if (!isDue(repeat, start, store.calendar)) {
+export function circle(store, { task, start, slot, period }) {
+  if (!isDue(task.repeat, start, store.calendar)) {
     return h('span', { class: 'circle off', role: 'img', 'aria-label': 'Not needed' });
   }
-  const key = markKey(row.id, start, slot);
+  const key = markKey(task.id, start, slot);
   const el = h('button', { type: 'button', class: 'circle', 'data-key': key });
-  details.set(el, { row, slot, key, period });
+  details.set(el, { task, slot, key, period });
   draw(store, el);
   return el;
 }
@@ -63,7 +63,7 @@ export function refreshCircles(store, root) {
 }
 
 async function tap(store, el, ask) {
-  const { row, key } = details.get(el);
+  const { task, key } = details.get(el);
   if (busy.get(el)) return;
   if (store.marks.has(key)) {
     busy.set(el, true);
@@ -72,7 +72,7 @@ async function tap(store, el, ask) {
     await store.peel(key);
     return;
   }
-  const note = row.write ? await ask(row) : '';
+  const note = task.write ? await ask(task) : '';
   if (note === null) return;
   const saving = store.stick(key, note);
   draw(store, el);

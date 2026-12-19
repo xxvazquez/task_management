@@ -27,16 +27,16 @@ function split(page) {
   let bands;
   let used = Infinity;
   for (const band of page.bands) {
-    for (const item of band.rows) {
+    for (const task of band.tasks) {
       const same = bands?.at(-1)?.source === band;
-      let height = need(item.row, 4) + (same || !band.label ? 0 : BAND);
+      let height = need(task, 4) + (same || !band.label ? 0 : BAND);
       if (used + height > ROOM) {
         parts.push(bands = []);
         used = 0;
-        height = need(item.row, 4) + (band.label ? BAND : 0);
+        height = need(task, 4) + (band.label ? BAND : 0);
       }
       if (bands.at(-1)?.source !== band) bands.push({ source: band, label: band.label, rows: [] });
-      bands.at(-1).rows.push(item);
+      bands.at(-1).rows.push(task);
       used += height;
     }
   }
@@ -44,7 +44,7 @@ function split(page) {
 }
 
 function rowHeights(bands) {
-  const rows = bands.flatMap((b) => b.rows.map((r) => r.row));
+  const rows = bands.flatMap((b) => b.rows);
   const fixed = bands.filter((b) => b.label).length * BAND + rows.filter((r) => r.write).length * WRITE;
   const normal = rows.filter((r) => !r.write);
   const room = ROOM - fixed;
@@ -74,11 +74,11 @@ function sheet(store, page, bands, side) {
     h('div', { class: 'heads', style: grid }, side.cols.map((c) => cell(c, h('i', {}, c.small), h('b', {}, c.bold)))),
     h('div', { class: 'rows' }, bands.map((band) => [
       band.label && h('h3', { style: { height: `${BAND}pt` } }, band.label),
-      band.rows.map(({ row, repeat }) => h('div', { class: 'row', style: { height: `${heights.of(row)}pt` } },
+      band.rows.map((row) => h('div', { class: 'row', style: { height: `${heights.of(row)}pt` } },
         taskLabel(row),
         h('div', { class: 'cells', style: grid }, side.cols.map((c) => {
-          const slots = Array.from({ length: row.times }, (_, slot) => circle(store, { row, repeat, start: c.start, slot, period: c.period }));
-          const el = cell(c, slots, row.write && isDue(repeat, c.start, store.calendar)
+          const slots = Array.from({ length: row.times }, (_, slot) => circle(store, { task: row, start: c.start, slot, period: c.period }));
+          const el = cell(c, slots, row.write && isDue(row.repeat, c.start, store.calendar)
             && h('u', {}, store.marks.get(`${row.id}|${c.start}|0`)?.n || ''));
           el.style.gap = row.write ? 0 : `${heights.gap}pt`;
           return el;

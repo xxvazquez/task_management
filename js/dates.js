@@ -46,6 +46,14 @@ export const KIND_OF = {
   daily: 'day', weekdays: 'day', weekly: 'week', monthly: 'month', quarterly: 'season', 'twice-yearly': 'season',
 };
 
+/** How often a task can be due, per kind: [repeat, name]. */
+export const REPEATS = {
+  day: [['daily', 'Every day'], ['weekdays', 'Workdays']],
+  week: [['weekly', 'Every week']],
+  month: [['monthly', 'Every month']],
+  season: [['quarterly', 'Every 3 months'], ['twice-yearly', 'Every 6 months']],
+};
+
 /** First day of the period of this kind that contains the date. */
 export function periodStart(kind, iso, { started }) {
   if (kind === 'season') return monthBlock(iso, SEASON, started);
@@ -84,6 +92,16 @@ export function isDue(repeat, start, settings) {
   if (repeat === 'weekdays') return !isDayOff(start, settings);
   if (repeat === 'twice-yearly') return monthsBetween(settings.started, start) % 6 === 0;
   return true;
+}
+
+/** How many periods were due from one date to another, in one month ("2026-12") or all (""). */
+export function countDue(kind, repeat, from, to, month, settings) {
+  let count = 0;
+  let start = month && from < `${month}-01` ? periodStart(kind, `${month}-01`, settings) : from;
+  for (; start <= to && (!month || start.slice(0, 7) <= month); start = shiftPeriod(kind, start, 1)) {
+    if (start >= from && (!month || start.startsWith(month)) && isDue(repeat, start, settings)) count += 1;
+  }
+  return count;
 }
 
 // ---- columns of the printed sheets ----

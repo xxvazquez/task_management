@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as d from '../js/dates.js';
-import { parseTasks, assignIds, buildList, pagesOf } from '../js/tasks.js';
+import { Store } from '../js/store.js';
+import { edit, parseTasks, tasksOf } from '../js/tasks.js';
 import { Holidays } from '../js/holidays.js';
 import { WORDS, iconFor } from '../js/icons.js';
 
@@ -66,40 +67,101 @@ test('printed sheets match the paper ones', () => {
   assert.equal(d.shiftSheets('month', '2027-01-05', 1, cal), '2027-12-01');
 });
 
+const example = readFileSync(new URL('../example-tasks.txt', import.meta.url), 'utf8');
+
 test('reads the example list', () => {
-  const { sheets, errors } = parseTasks(readFileSync(new URL('../example-tasks.txt', import.meta.url), 'utf8'));
+  const { pages, people, errors } = parseTasks(example);
   assert.deepEqual(errors, []);
-  assert.equal(pagesOf(sheets, 'day')[0].bands.length, 2);
-  assert.equal(sheets[1].rows[2].write, true);
-  assert.equal(sheets[0].rows[2].times, 2);
+  assert.deepEqual(people, ['Me', 'Partner']);
+  assert.deepEqual(pages[0].bands.map((b) => b.label), ['Morning', 'Evening']);
+  const [first, , third] = pages[0].bands[0].tasks;
+  assert.equal(first.who, 1);
+  assert.equal(third.times, 2);
+  assert.equal(pages.at(-1).kind, 'season');
+  assert.equal(tasksOf(pages.at(-1))[0].who, 0);
 });
 
 test('reports lines it cannot read', () => {
-  const { errors } = parseTasks('- lost\n## A | b | sometimes\n- orphan\nhello');
-  assert.equal(errors.length, 4);
+  assert.equal(parseTasks('- lost\n## A | b | sometimes\n- orphan\nhello').errors.length, 4);
+  assert.equal(parseTasks('PEOPLE: Ann\n## A | b | daily | for: Bob\n- x').errors.length, 1);
 });
 
-test('stickers stay with a task that is moved or reworded', () => {
-  const list = (...rows) => `## A | a | daily\n${rows.map((r) => `- ${r}\n`).join('')}## B | b | daily\n- Z\n`;
-  const ids = (text, before) => {
-    const all = assignIds(parseTasks(text).sheets, before);
-    return { all, of: (t) => Object.entries(all).find(([k]) => k.split('|')[2] === t)?.[1] };
-  };
-  const one = ids(list('Read', 'Walk', 'Cook'));
-  const reordered = ids(list('Cook', 'Read', 'Walk'), one.all);
-  assert.equal(reordered.of('Read'), one.of('Read'));
-  const renamed = ids(list('Read a book', 'Walk', 'Cook'), one.all);
-  assert.equal(renamed.of('Read a book'), one.of('Read'));
-  const moved = ids('## A | a | daily\n- Walk\n- Cook\n## B | b | daily\n- Z\n- Read\n', one.all);
-  assert.equal(moved.of('Read'), one.of('Read'));
-  const added = ids(list('Read', 'Walk', 'Cook', 'New'), one.all);
-  assert.ok(!Object.values(one.all).includes(added.of('New')));
+const makeStore = async (text = example) => {
+  const data = { kv: new Map(), marks: new Map() };
+  const store = new Store({
+    get: async (s, k) => data[s].get(k),
+    set: async (s, k, v) => data[s].set(k, structuredClone(v)),
+    delete: async (s, k) => data[s].delete(k),
+    all: async (s) => [...data[s]],
+    replaceMarks: async (entries) => { data.marks = new Map(entries); },
+  });
+  assert.deepEqual(await store.importTasks(text), []);
+  return store;
+};
+const find = (store, text) => [...store.byId.values()].find((x) => x.task.text === text).task;
+
+test('importing again keeps the stickers, also when a task moved or went', async () => {
+  const store = await makeStore('## A | a | daily\n- Read\n- Walk\n- Walk\n## B | b | daily\n- Cook\n');
+  assert.equal(store.byId.size, 4);
+  const id = Object.fromEntries(['Read', 'Cook'].map((t) => [t, find(store, t).id]));
+  await store.importTasks('## A | a | daily\n- Walk\n- Cook\n## B | b | daily\n- New\n');
+  assert.equal(find(store, 'Cook').id, id.Cook);
+  assert.deepEqual(store.list.gone.map((t) => t.text), ['Read', 'Walk']);
+  await store.importTasks('## A | a | daily\n- Read\n');
+  assert.equal(find(store, 'Read').id, id.Read);
 });
 
-test('a task listed twice on a sheet gets two ids', () => {
-  const text = '## A | a | daily\n- Break\n- Break\n';
-  const { byId } = buildList(text, assignIds(parseTasks(text).sheets));
-  assert.equal(byId.size, 2);
+test('editing: move, reorder and remove', async () => {
+  const store = await makeStore('## A | a | daily\n- One\n- Two\n## B | b | daily\n- Three\n');
+  const one = find(store, 'One');
+  const b = store.list.pages[1].id;
+  await store.editList((list) => edit.place(list, { ...one, text: 'First' }, b, 0));
+  assert.deepEqual(store.list.pages.map((p) => tasksOf(p).map((t) => t.text)), [['Two'], ['Three', 'First']]);
+  await store.editList((list) => edit.move(list.pages[1].bands[0].tasks, one.id, -1));
+  assert.deepEqual(tasksOf(store.list.pages[1]).map((t) => t.text), ['First', 'Three']);
+  await store.editList((list) => edit.remove(list, [one.id]));
+  assert.equal(store.list.gone[0].id, one.id);
+  assert.equal(store.byId.get(one.id).page, undefined);
+});
+
+test('stats keep shared and personal tasks apart', async () => {
+  const store = await makeStore('PEOPLE: Ann, Bob\n## S | s | daily\n- Dishes\n## A | a | daily | for: Ann\n- Read | x2\n- Other | write\n');
+  const now = d.today();
+  const month = now.slice(0, 7);
+  await store.stick(`${find(store, 'Dishes').id}|${now}|0`);
+  await store.setMe('b');
+  await store.stick(`${find(store, 'Dishes').id}|${d.addDays(now, 1)}|0`);
+  await store.stick(`${find(store, 'Read').id}|${now}|0`); // Ann's task: always her sticker
+  const { shared, personal } = store.stats();
+  assert.deepEqual(shared.total, { a: 1, b: 1 });
+  assert.equal(personal.a.done, 1);
+  assert.equal(personal.a.due, 2);
+  assert.equal(personal.b.groups.size, 0);
+  assert.equal(store.stats(month).personal.a.due, 2);
+  await store.editList((list) => edit.remove(list, [find(store, 'Dishes').id]));
+  assert.deepEqual([...store.stats().shared.groups.keys()], ['Removed tasks']);
+});
+
+test('counts how often a task was due', () => {
+  const due = (kind, repeat, from, to, month = '') => d.countDue(kind, repeat, from, to, month, cal);
+  assert.equal(due('day', 'daily', '2026-12-19', '2027-01-02'), 15);
+  assert.equal(due('day', 'daily', '2026-12-19', '2027-01-02', '2026-12'), 13);
+  assert.equal(due('day', 'weekdays', '2026-12-19', '2026-12-31'), 7);
+  assert.equal(due('week', 'weekly', '2026-12-14', '2027-01-10', '2027-01'), 1);
+  assert.equal(due('season', 'twice-yearly', '2026-12-01', '2027-08-01'), 2);
+  assert.equal(due('day', 'daily', '2027-02-10', '2027-02-20', '2027-01'), 0);
+});
+
+test('a backup brings everything back, and anything else is refused', async () => {
+  const store = await makeStore();
+  await store.setPerson('a', { design: 'star' });
+  await store.stick(`${find(store, 'Hoover').id}|2026-12-14|0`);
+  const saved = JSON.parse(JSON.stringify(store.backup()));
+  const other = await makeStore('## A | a | daily\n- x\n');
+  await assert.rejects(other.restore({ app: 'x' }));
+  await other.restore(saved);
+  assert.equal([...other.marks.values()][0].d, 'star');
+  assert.equal(find(other, 'Hoover').text, 'Hoover');
 });
 
 test('every icon the app can suggest exists, as lines and as pixels', () => {
