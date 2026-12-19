@@ -4,10 +4,10 @@ import { h, heading } from './dom.js';
 import { isDue, periodLabel, sheetSides } from './dates.js';
 import { circle } from './stickers.js';
 
-// All sizes in points; the page is 842 x 595
-const ROOM = 519;
+// All sizes in points; the page is 842 x 595. ROOM is what the header and the 10 mm margins leave for the rows
+const ROOM = 499;
 const CIRCLE = 25.6;
-const BAND = 23;
+const BAND = 17.5;
 const WRITE = 51;
 
 function textHeight(row) {
