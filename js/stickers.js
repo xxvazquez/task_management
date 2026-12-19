@@ -6,13 +6,6 @@ import { markKey } from './store.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** A slight tilt, always the same for the same circle, so stickers look placed by hand. */
-function tilt(key) {
-  let n = 0;
-  for (const c of key) n = (n * 31 + c.charCodeAt(0)) % 997;
-  return (n % 25) - 12;
-}
-
 /** Plays a few separate frames, like an old handheld game: no smooth movement in between. */
 function frames(el, steps, duration) {
   if (calm()) return Promise.resolve();
@@ -36,7 +29,7 @@ function draw(store, el) {
   const mark = store.marks.get(key);
   const { people } = store.settings;
   const who = mark && people.find((p) => p.id === mark.p)?.name;
-  el.replaceChildren(...(mark ? [sticker(people, mark.p, { design: mark.d || '', style: { '--tilt': `${tilt(key)}deg` } })] : []));
+  el.replaceChildren(...(mark ? [sticker(people, mark.p, { design: mark.d || '' })] : []));
   el.setAttribute('aria-pressed', String(Boolean(mark)));
   el.setAttribute('aria-label', [
     task.text, task.times > 1 && `circle ${slot + 1}`, period, mark?.n, who && `sticker by ${who}`,

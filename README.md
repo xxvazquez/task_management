@@ -12,7 +12,7 @@ On a phone:
 
 - **Shared tasks** are compared between two people. **Personal tasks** only show to their owner, and are measured against the plan.
 - **Workday tasks** are crossed out on weekends, days off and the bank holidays of your country.
-- **Printing** gives A4 landscape sheets with 9 mm circles, for 8 mm stickers.
+- **Printing** gives A4 landscape sheets in the same pixel look, with 9 mm circles for 8 mm stickers.
 
 ![A printed sheet](docs/sheet.png)
 
@@ -55,4 +55,4 @@ Plain HTML, CSS and JavaScript, no build step. `npm test` runs the checks (Node 
 |---|---|
 | Code, pixel font, stickers | [MIT](LICENSE) |
 | Icons, mostly from [Tabler Icons](https://tabler.io/icons) | [MIT](licenses/Tabler-Icons-MIT.txt) |
-| [Inter](https://rsms.me/inter/) font, on the printed sheets | [SIL Open Font License](licenses/Inter-OFL.txt) |
+| [Inter](https://rsms.me/inter/) font, for letters the pixel font lacks | [SIL Open Font License](licenses/Inter-OFL.txt) |

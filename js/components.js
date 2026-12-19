@@ -40,10 +40,10 @@ export const radios = (label, name, options, value, look = '') => h('fieldset', 
     h('span', {}, content)))));
 
 /** A sticker: the person's pattern with their initial or chosen picture. Also used as their badge. */
-export function sticker(people, id, { design, style } = {}) {
+export function sticker(people, id, { design } = {}) {
   const index = Math.max(0, people.findIndex((p) => p.id === id));
   const picture = design ?? people[index].design;
-  return h('span', { class: `sticker s${index}${picture ? ' picture' : ''}`, style },
+  return h('span', { class: `sticker s${index}${picture ? ' picture' : ''}` },
     picture ? icon(picture) : h('b', {}, (people[index].name.trim()[0] || '').toUpperCase()));
 }
 

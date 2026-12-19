@@ -10,10 +10,11 @@ const CIRCLE = 25.6;
 const BAND = 17.5;
 const WRITE = 51;
 
+// Pixel letters: a task line holds about 27 of them, a note line 36
 function textHeight(row) {
-  const lines = row.text.length > 31 ? 2 : 1;
-  const notes = row.note ? (row.note.length > 39 ? 2 : 1) : 0;
-  return 14.3 * lines + (notes && 2.6 + 9.9 * notes);
+  const lines = row.text.length > 27 ? 2 : 1;
+  const notes = row.note ? (row.note.length > 36 ? 2 : 1) : 0;
+  return 14.4 * lines + 9.9 * notes;
 }
 
 function need(row, gap) {
