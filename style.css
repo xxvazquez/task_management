@@ -171,7 +171,7 @@ tbody + tbody tr:first-child > * { background: var(--ink); color: #fff; border: 
   #side #top::before { content: "Sticking as"; padding: 0 12px 4px; color: var(--grey); }
   #side button:not(.button) { justify-content: flex-start; gap: 8px; padding: 0 12px; }
   #side #tabs button { flex: none; }
-  #side #tabs button:hover { background: var(--band); }
+  #side #tabs button:not([aria-current]):hover { background: var(--band); }
   #side #tabs [aria-current] { background: var(--ink); color: #fff; }
   #side #top > .button { margin: 8px 0 0; }
 
