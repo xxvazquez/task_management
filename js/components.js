@@ -27,6 +27,12 @@ export const select = (label, options, value, onchange, name) => h('label', { cl
 export const textField = (label, props) => h('label', { class: 'field' }, label,
   h('input', { type: 'text', autocomplete: 'off', maxlength: '60', ...props }));
 
+/** The top of a screen: its name and the controls that belong to all of it. */
+export const screenHead = (title, ...controls) => h('div', { class: 'head' }, h('h1', {}, title), h('div', { class: 'controls' }, controls));
+
+/** A titled box. */
+export const panel = (title, ...content) => h('section', { class: 'card' }, h('h2', {}, title), content);
+
 /** A question in a form with one answer. Options are [value, what to show, spoken name]. */
 export const radios = (label, name, options, value, look = '') => h('fieldset', { class: `radios ${look}` }, h('legend', {}, label),
   h('div', {}, options.map(([id, content, spoken]) => h('label', {},

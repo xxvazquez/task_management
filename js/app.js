@@ -1,11 +1,11 @@
 import {
-  button, buttons, checkbox, choice, dialog, download, message, pickFile, select, stepper, sticker, taskLabel, textField,
+  button, buttons, checkbox, choice, dialog, download, message, panel, pickFile, screenHead, select, stepper, sticker, taskLabel, textField,
 } from './components.js';
 import {
   KINDS, format, isDayOff, periodLabel, periodStart, sheetSides, shiftPeriod, shiftSheets, today,
 } from './dates.js';
 import { h, heading } from './dom.js';
-import { chooseSticker, editorCards } from './editor.js';
+import { chooseSticker, editPage, editorCards } from './editor.js';
 import { paperSheets } from './paper.js';
 import { circle, listenForTaps, refreshCircles } from './stickers.js';
 import { Store, openBrowserStorage } from './store.js';
@@ -85,9 +85,9 @@ function holidayWarning(starts) {
 }
 
 function welcome() {
-  return h('div', { class: 'narrow' },
-    h('h1', {}, heading('Sticker tracker')),
-    h('p', {}, 'Your tasks and stickers stay on this device.'),
+  return h('section', { class: 'card start' },
+    h('h1', {}, 'Sticker tracker'),
+    h('p', {}, 'Put stickers on your tasks, see how you are doing and print the sheets. Everything stays on this device.'),
     countrySelect(),
     buttons(
       button('Start empty', () => startEmpty(), { main: true }),
@@ -103,9 +103,10 @@ function stickScreen() {
   const mine = (task) => !task.who || task.who === store.me;
   const pages = store.list.pages.filter((p) => p.kind === view.kind).map((p) => pageWith(p, mine)).filter((p) => p.bands.length);
   return [
-    kindChoice(view.kind, (kind) => update({ kind, date: today() })),
-    stepper(period, (n) => update({ date: shiftPeriod(view.kind, start, n) }),
-      start !== current && button(view.kind === 'day' ? 'Today' : 'Now', () => update({ date: today() }))),
+    screenHead('Stick',
+      kindChoice(view.kind, (kind) => update({ kind, date: today() })),
+      stepper(period, (n) => update({ date: shiftPeriod(view.kind, start, n) }),
+        start !== current && button(view.kind === 'day' ? 'Today' : 'Now', () => update({ date: today() })))),
     pages.some((p) => p.bands.some((b) => b.tasks.some((t) => t.repeat === 'weekdays'))) && holidayWarning([start]),
     !pages.length && h('p', { class: 'empty' }, 'No tasks here.'),
     h('div', { class: 'cards' }, pages.map((page) => h('section', { class: 'card' },
@@ -123,7 +124,12 @@ function stickScreen() {
 }
 
 function tasksScreen() {
-  return [kindChoice(view.kind, (kind) => update({ kind, date: today() })), h('div', { class: 'gap' }), editorCards(store, view.kind)];
+  return [
+    screenHead('Tasks',
+      kindChoice(view.kind, (kind) => update({ kind, date: today() })),
+      button('+ Add a page', () => editPage(store, view.kind), { main: true })),
+    editorCards(store, view.kind),
+  ];
 }
 
 function sheetsScreen() {
@@ -132,9 +138,10 @@ function sheetsScreen() {
   const [side] = sheetSides(kind, view.sheetDate, store.calendar);
   const shown = pages.filter((p) => !view.skip.has(p.id));
   return [
-    h('div', { class: 'tools' },
+    screenHead('Print',
       kindChoice(kind, (k) => update({ sheetKind: k, sheetDate: today() })),
-      stepper(side.title, (n) => update({ sheetDate: shiftSheets(kind, view.sheetDate, n, store.calendar) })),
+      stepper(side.title, (n) => update({ sheetDate: shiftSheets(kind, view.sheetDate, n, store.calendar) }))),
+    h('div', { class: 'tools card' },
       h('fieldset', {}, h('legend', {}, 'Pages'), pages.map((p) => checkbox(p.name, !view.skip.has(p.id), (on) => {
         view.skip[on ? 'delete' : 'add'](p.id);
         render();
@@ -166,28 +173,29 @@ function statsScreen() {
   store.loadHolidays([...new Set([today(), store.settings.started].map((d) => d.slice(0, 4)))]);
   const each = (totals) => people.map((p) => totals[p.id]);
   const all = each(shared.total).reduce((a, b) => a + b, 0);
-  return h('div', { class: 'narrow' },
+  return [screenHead('Stats',
     select('Month', [['', 'All months'], ...months.map((m) => [m, format(`${m}-01`, { month: 'long', year: 'numeric' })])],
-      view.month, (month) => update({ month })),
-    h('section', { class: 'card' }, h('h2', {}, 'Shared tasks'),
+      view.month, (month) => update({ month }))),
+  h('div', { class: 'cards' },
+    panel('Shared tasks',
       all ? table(people.map((p) => p.name), [
         [['Stickers', ...each(shared.total)], ['Share', ...each(shared.total).map((n) => percent(n, all))]],
         ...[...shared.groups].map(([name, g]) => [[name, ...each(g.total)], ...g.tasks.map((t) => [t.text, ...each(t.total)])]),
       ]) : h('p', { class: 'empty' }, 'No stickers yet.')),
     people.map((p) => {
       const { done, met, due, groups } = personal[p.id];
-      return groups.size > 0 && h('section', { class: 'card' }, h('h2', {}, `${p.name}: personal tasks`),
+      return groups.size > 0 && panel(`${p.name}: personal tasks`,
         table(['Done', 'Planned'], [
           [['Stickers', done, due], ['Reached', percent(met, due), '']],
           ...[...groups].map(([name, g]) => [[name, '', ''], ...g.tasks.map((t) => [t.text, t.done, t.due || '–'])]),
         ]));
-    }));
+    }))];
 }
 
 function settingsScreen() {
   const { people, daysOff } = store.settings;
-  return h('div', { class: 'narrow settings' },
-    h('section', { class: 'card' }, h('h2', {}, 'People'), people.map((p, i) => h('div', { class: 'person' },
+  return [screenHead('Setup'), h('div', { class: 'cards' },
+    panel('People', people.map((p, i) => h('div', { class: 'person' },
       sticker(people, p.id),
       h('input', {
         type: 'text',
@@ -197,7 +205,7 @@ function settingsScreen() {
         onchange: (e) => store.setPerson(p.id, { name: e.target.value.trim() || p.name }),
       }),
       button('Sticker', () => chooseSticker(store, p.id), { 'aria-label': `Choose a sticker for ${p.name}` })))),
-    h('section', { class: 'card' }, h('h2', {}, 'Days off work'),
+    panel('Days off work',
       countrySelect(),
       h('ul', { class: 'days' }, [...daysOff].sort().map((d) => h('li', {}, format(d, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }),
         button('Remove', () => store.setSettings({ daysOff: daysOff.filter((x) => x !== d) }))))),
@@ -206,7 +214,7 @@ function settingsScreen() {
         onchange: (e) => e.target.value && !isDayOff(e.target.value, store.calendar)
           && store.setSettings({ daysOff: [...daysOff, e.target.value] }),
       }))),
-    h('section', { class: 'card' }, h('h2', {}, 'Backup'),
+    panel('Backup',
       h('p', {}, store.lastBackup ? `Last saved ${new Date(store.lastBackup).toLocaleDateString('en-GB', { dateStyle: 'long' })}.`
         : 'Not saved yet.', ' The file holds your tasks and stickers, and anyone who opens it can read them.'),
       buttons(
@@ -215,16 +223,15 @@ function settingsScreen() {
           await store.backupSaved();
         }, { main: true }),
         button('Restore a backup', restoreBackup))),
-    h('section', { class: 'card' }, h('h2', {}, 'Import'),
+    panel('Import',
       h('p', {}, 'Replaces all tasks with the ones in a task file. Tasks with the same name keep their stickers.'),
-      buttons(button('Import a task file', importFile))));
+      buttons(button('Import a task file', importFile))))];
 }
 
 // ---- drawing ----
 function render({ focus } = {}) {
   const ready = Boolean(store.list);
-  $('tabs').hidden = !ready;
-  $('top').hidden = !ready || !['stick', 'sheets'].includes(view.screen);
+  $('side').hidden = !ready;
   if (ready) {
     $('top').replaceChildren(...store.settings.people.map((p) => (
       h('button', { type: 'button', 'aria-pressed': String(p.id === store.me), onclick: () => store.setMe(p.id) },

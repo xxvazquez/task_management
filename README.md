@@ -2,6 +2,10 @@
 
 Put stickers on your household and habit tasks, see how you are doing, and print the same sheets on A4.
 
+![The app in a wide window](docs/desktop.png)
+
+On a phone:
+
 | Stick | Tasks | Stickers | Stats |
 |---|---|---|---|
 | ![Today's tasks with stickers](docs/stick.png) | ![Editing the task list](docs/tasks.png) | ![Choosing a sticker](docs/stickers.png) | ![Stickers per person](docs/stats.png) |

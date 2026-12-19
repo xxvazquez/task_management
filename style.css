@@ -20,13 +20,23 @@ ul { list-style: none; }
   border: 12px solid transparent; background: #fff;
   border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M1 1h13v13H1z'/%3E%3Cpath fill='%23111' d='M2 0h11v1H2zM2 14h11v1H2zM0 2h1v11H0zM14 2h1v11h-1zM1 1h1v1H1zM13 1h1v1h-1zM1 13h1v1H1zM13 13h1v1h-1zM3 2h9v1H3zM3 12h9v1H3zM2 3h1v9H2zM12 3h1v9h-1z'/%3E%3C/svg%3E") 4 fill / 12px;
 }
-main { max-width: 1240px; margin: 0 auto; padding: 8px; }
-.narrow { max-width: 640px; }
-.narrow > * + * { margin-top: 16px; }
+main { padding: 8px; }
 .cards { columns: 2 400px; column-gap: 16px; }
 .card { break-inside: avoid; padding: 8px; margin-bottom: 16px; }
 .card h2 { padding-bottom: 4px; overflow-wrap: anywhere; }
 .title { display: flex; justify-content: space-between; align-items: start; gap: 8px; padding-bottom: 4px; }
+
+/* ---- phones: people on top, screens at the bottom; a wide window puts both in a side menu (see the end) ---- */
+#side { display: contents; }
+#brand { display: none; }
+body:not([data-screen="stick"], [data-screen="sheets"]) #top { display: none; }
+.head { margin-bottom: 16px; }
+.head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.controls { display: grid; gap: 12px; }
+.start { max-width: 600px; margin: 0 auto; }
+.start h1 { margin-bottom: 8px; }
+.start .field { margin: 16px 0; }
+.start .buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 
 /* ---- menus: the chosen option has the cursor ---- */
 #top { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; padding: 0; margin: 8px 8px 0; position: sticky; top: 0; z-index: 2; }
@@ -46,7 +56,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 8px; }
 .button:disabled { opacity: .4; cursor: default; }
 .button.add { border-style: dashed; width: 100%; margin: 8px 0; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.stepper { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 12px 0; flex-wrap: wrap; }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
 .stepper > button:not(.button) { width: 44px; height: 44px; font-size: 24px; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); width: 20px; height: 20px; flex: none; }
 input:not([type="checkbox"], [type="radio"]), select { border: 2px solid var(--ink); background: #fff; min-height: 44px; padding: 8px 10px; max-width: 100%; }
@@ -55,7 +65,6 @@ label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .field select { flex: 1; min-width: 0; }
 fieldset { border: 0; min-width: 0; }
 .empty, .hint { color: var(--grey); }
-.gap { height: 16px; }
 
 dialog { margin: auto; padding: 8px; width: min(520px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; color: var(--ink); }
 dialog::backdrop { background: #fffc; }
@@ -114,7 +123,6 @@ tbody + tbody tr:first-child > * { background: var(--ink); color: #fff; border: 
 .days li { justify-content: space-between; }
 
 /* ---- printed sheets (points, A4 landscape): the paper look ---- */
-.tools { margin-bottom: 24px; }
 .tools fieldset { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .hint { margin-top: 10px; }
 #paper { overflow-x: auto; }
@@ -151,10 +159,50 @@ tbody + tbody tr:first-child > * { background: var(--ink); color: #fff; border: 
 .blank .sticker { display: none; }
 .blank u { color: transparent; }
 
+/* ---- wide windows ---- */
+@media screen and (min-width: 960px) {
+  body { padding: 0; }
+  body:not([data-screen="welcome"]) { display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+  #side { display: flex; flex-direction: column; gap: 24px; position: sticky; top: 0; height: 100vh; padding: 32px 16px 24px; border-right: 2px solid var(--ink); }
+  #brand { display: block; font-size: 24px; line-height: 32px; padding: 0 12px; }
+  #side #tabs, #side #top { display: flex; flex-direction: column; align-items: stretch; gap: 4px; position: static; margin: 0; padding: 0; border: 0; }
+  #side #tabs { order: 1; }
+  #side #top { order: 2; margin-top: auto; padding-top: 16px; border-top: 2px solid var(--ink); }
+  #side #top::before { content: "Sticking as"; padding: 0 12px 4px; color: var(--grey); }
+  #side button:not(.button) { justify-content: flex-start; gap: 8px; padding: 0 12px; }
+  #side #tabs button { flex: none; }
+  #side #tabs button:hover { background: var(--band); }
+  #side #tabs [aria-current] { background: var(--ink); color: #fff; }
+  #side #top > .button { margin: 8px 0 0; }
+
+  main { width: 100%; max-width: 1360px; padding: 32px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; min-height: 68px; margin-bottom: 24px; }
+  .head h1 { position: static; width: auto; height: auto; clip-path: none; font-size: 32px; line-height: 40px; }
+  .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; }
+  .controls .choice { grid-auto-columns: 1fr; }
+  .controls .choice button { padding: 0 12px 0 4px; }
+  .controls .field { margin: 0; }
+  .stepper strong { min-width: 248px; text-align: center; }
+  .cards { column-gap: 24px; }
+  .cards:has(> :only-child) { columns: 1; max-width: 720px; }
+  .card { padding: 12px; margin-bottom: 24px; }
+  .row-button:hover { background: var(--band); }
+
+  [data-screen="welcome"] main { max-width: none; min-height: 100vh; display: grid; place-items: center; }
+  .start { width: 640px; max-width: none; padding: 24px; margin: 0; }
+
+  [data-screen="sheets"] main { max-width: none; display: grid; grid-template-columns: 288px minmax(0, 1fr); gap: 0 24px; align-content: start; }
+  [data-screen="sheets"] .head { grid-column: 1 / -1; }
+  .tools { align-self: start; position: sticky; top: 32px; }
+  .tools fieldset { display: block; }
+  .tools label { align-items: flex-start; padding: 8px 0; min-height: 0; }
+  .tools .button { width: 100%; }
+}
+
 @page { size: A4 landscape; margin: 0; }
 @media print {
-  #top, #tabs, .tools { display: none !important; }
-  body, main { padding: 0; margin: 0; max-width: none; }
+  #side, .head, .tools { display: none !important; }
+  body, main, body[data-screen] { padding: 0; margin: 0; max-width: none; }
   #paper { overflow: visible; }
   .frame { width: 842pt; height: 595pt; border: 0; margin: 0; break-after: page; break-inside: avoid; }
   .frame:last-child { break-after: auto; }

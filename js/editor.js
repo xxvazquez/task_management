@@ -1,5 +1,5 @@
 // The Tasks screen: add, change, move and remove tasks and pages.
-import { button, buttons, checkbox, dialog, radios, select, sticker, taskLabel, textField } from './components.js';
+import { button, checkbox, dialog, radios, select, sticker, taskLabel, textField } from './components.js';
 import { REPEATS } from './dates.js';
 import { h, heading, icon } from './dom.js';
 import { iconFor, iconNames } from './icons.js';
@@ -74,7 +74,7 @@ async function editTask(store, page, bandIndex, existing) {
   }
 }
 
-async function editPage(store, kind, existing) {
+export async function editPage(store, kind, existing) {
   const page = existing || newPage('', kind);
   const whose = new Set(tasksOf(page).map((t) => t.who));
   const answer = await dialog({
@@ -123,16 +123,13 @@ async function editPage(store, kind, existing) {
 /** The pages of one kind, with everything on them clickable. */
 export function editorCards(store, kind) {
   const names = Object.fromEntries(owners(store));
-  return [
-    h('div', { class: 'cards' }, store.list.pages.filter((p) => p.kind === kind).map((page) => h('section', { class: 'card' },
-      h('div', { class: 'title' }, h('h2', {}, heading(page.name)), button('Edit', () => editPage(store, kind, page), { 'aria-label': `Edit ${page.name}` })),
-      page.bands.map((band, i) => [
-        band.label && h('h3', {}, band.label),
-        h('ul', {}, band.tasks.map((task) => h('li', {},
-          h('button', { type: 'button', class: 'row-button', onclick: () => editTask(store, page, i, task) },
-            taskLabel(task), h('span', { class: 'who' }, names[task.who]))))),
-        button('+ Add a task', () => editTask(store, page, i), { class: 'button add' }),
-      ])))),
-    buttons(button('+ Add a page', () => editPage(store, kind), { main: true })),
-  ];
+  return h('div', { class: 'cards' }, store.list.pages.filter((p) => p.kind === kind).map((page) => h('section', { class: 'card' },
+    h('div', { class: 'title' }, h('h2', {}, heading(page.name)), button('Edit', () => editPage(store, kind, page), { 'aria-label': `Edit ${page.name}` })),
+    page.bands.map((band, i) => [
+      band.label && h('h3', {}, band.label),
+      h('ul', {}, band.tasks.map((task) => h('li', {},
+        h('button', { type: 'button', class: 'row-button', onclick: () => editTask(store, page, i, task) },
+          taskLabel(task), h('span', { class: 'who' }, names[task.who]))))),
+      button('+ Add a task', () => editTask(store, page, i), { class: 'button add' }),
+    ]))));
 }
