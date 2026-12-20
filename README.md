@@ -32,28 +32,27 @@ The buttons under a page's name jump to the first page of each kind.
 ## Change the tasks
 Open a page and change it right there. There is no save button: changes are kept and shared as you make them.
 
-In the list:
+Everything is in the task's row. With a mouse, point at the row; on a phone or tablet, tap the task first.
+
+<img src="docs/phone-details.jpg" width="260" alt="A chosen task on a phone">
 
 | To | Do this |
 |---|---|
-| Rename a task | Click its name and type |
-| Add a small note, like a time or an amount | Click at the end of its row and type; on a phone, use its details |
+| Rename a task | Click its name and type; **Enter** goes to the next name |
+| Add a small note, like a time or an amount | **Add a note**, next to the name |
 | Change its picture | Click the picture, or the dashed box if it has none |
-| Add one | **Add task**, under each group |
+| Choose its days (daily pages) | Click the letters **M T W T F S S**; the other days are crossed out on paper |
+| Do it more than once | **+** and **−** set one to three circles |
+| Change the order, or move it to another group | Drag it by the dots, also into another group on the page. **•••** has the same, and every group |
+| Remove it | The bin |
+| Add tasks | Type in **Add task**, under each group, and press **Enter** after each one |
 | Take back a mistake | **Undo**, at the top |
 
-The rest is in the task's details. On a computer they are on the right, for the task you click. On a phone or in a
-narrow window, press **•••**.
+**Details** shows everything about the chosen task at once: at the right on a wide screen, at the bottom on a smaller
+one. The list stays usable next to it. Open it with **Details** at the top, or **••• → All details** on a phone, and
+close it with **✕** or **Esc**.
 
-<img src="docs/phone-details.jpg" width="260" alt="The details of a task on a phone">
-
-| To | Do this |
-|---|---|
-| Do it more than once | **+** and **−** set one to three circles |
-| Move it to another group | Choose it in **Group** |
-| Change the order | **↑** and **↓** |
-| Choose its days (daily pages) | Click the letters **M T W T F S S**; the other days are crossed out on paper |
-| Remove it | **Remove task** |
+On a keyboard, **Alt + ↑ / ↓** moves the task you are in.
 
 ![Choosing a picture for a task](docs/picture.jpg)
 

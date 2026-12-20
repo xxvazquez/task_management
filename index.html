@@ -20,11 +20,13 @@
 </aside>
 <div class="work">
 <header class="topbar"><button id="menu" class="btn" aria-expanded="false" aria-controls="side"><svg class="ic" aria-hidden="true"><use href="paper/icons.svg#menu"/></svg>Menu</button><span id="state" class="state" aria-live="polite"></span>
-<button id="undo" class="btn quiet" title="Undo (⌘Z)" disabled><svg class="ic" aria-hidden="true"><use href="paper/icons.svg#undo"/></svg>Undo</button><button id="redo" class="btn quiet" title="Redo (⇧⌘Z)" disabled><svg class="ic" aria-hidden="true"><use href="paper/icons.svg#redo"/></svg>Redo</button></header>
+<button id="undo" class="btn quiet" title="Undo (⌘Z)" disabled><svg class="ic" aria-hidden="true"><use href="paper/icons.svg#undo"/></svg>Undo</button><button id="redo" class="btn quiet" title="Redo (⇧⌘Z)" disabled><svg class="ic" aria-hidden="true"><use href="paper/icons.svg#redo"/></svg>Redo</button>
+<button id="show-details" class="btn quiet" aria-controls="details"><svg class="ic" aria-hidden="true"><use href="paper/icons.svg#details"/></svg>Details</button></header>
 <main id="main" class="content" tabindex="-1"></main>
 </div>
 <aside id="details" class="details" aria-label="Task details" tabindex="-1"></aside>
 </div>
+<div id="task-menu" class="menu" popover role="menu" aria-label="Task"></div>
 <dialog id="dialog"></dialog>
 <noscript>This page needs JavaScript.</noscript>
 </body>
