@@ -95,23 +95,44 @@ test('a wrong password is refused', async () => {
   assert.equal(await sync.unlock('not it at all'), 'That is not the password.');
 });
 
-test('two devices sending at the same moment never lose a change silently', async () => {
-  const connect = database();
-  const a = device({ text: 'start\n', settings: {} }, true);
-  const syncA = await join(connect, a);
-  let asked = 0;
-  const b = device();
-  const syncB = await join(connect, b, async () => { asked++; return false; });
-  await a.save({ ...a.doc, text: 'from a\n' }, true);
-  await b.save({ ...b.doc, text: 'from b\n' }, true);
-  await Promise.all([syncA.send(), syncB.send()]);
-  await settle(syncA);
-  await settle(syncB);
-  await settle(syncA);
-  // Only one list can win, so someone has to have been asked; both devices end with the same list
-  assert.equal(asked, 1, `nobody was asked; lists now: ${a.doc.text} / ${b.doc.text}`);
-  assert.equal(a.doc.text, b.doc.text);
-});
+for (const winner of ['a', 'b']) {
+  test(`two devices sending at the same moment never lose a change silently (${winner} is first)`, async () => {
+    const connect = database();
+    const asked = [];
+    const keepMine = (name) => async () => { asked.push(name); return false; };
+    const a = device({ text: 'start\n', settings: {} }, true);
+    const syncA = await join(connect, a, keepMine('a'));
+    const b = device();
+    const syncB = await join(connect, b, keepMine('b'));
+    await a.save({ ...a.doc, text: 'from a\n' }, true);
+    await b.save({ ...b.doc, text: 'from b\n' }, true);
+
+    // The second one's write waits for the first one's, so who wins isn't left to chance
+    const [first, second] = winner === 'a' ? [syncA, syncB] : [syncB, syncA];
+    const loser = winner === 'a' ? 'b' : 'a';
+    let written;
+    const firstWrote = new Promise((resolve) => { written = resolve; });
+    const { swap: swapFirst } = first.remote;
+    const { swap: swapSecond } = second.remote;
+    first.remote.swap = async (...args) => {
+      const done = await swapFirst(...args);
+      written();
+      return done;
+    };
+    second.remote.swap = async (...args) => {
+      await firstWrote;
+      return swapSecond(...args);
+    };
+    await Promise.all([syncA.send(), syncB.send()]);
+    await settle(syncA);
+    await settle(syncB);
+    await settle(syncA);
+    // Only one list can win, so the other one is asked; it keeps its own here, and both devices end with it
+    assert.deepEqual(asked, [loser]);
+    assert.equal(a.doc.text, `from ${loser}\n`);
+    assert.equal(b.doc.text, `from ${loser}\n`);
+  });
+}
 
 test('a failed write is not shown as shared, and is not retried in a loop', async () => {
   const connect = database();
