@@ -352,9 +352,8 @@ async function printScreen(pages) {
 
 function textScreen() {
   const draft = view.textDraft ?? local.doc?.text ?? '';
-  const area = h('textarea', {
-    spellcheck: false, value: draft, oninput: (e) => { view.textDraft = e.target.value; },
-  });
+  // a textarea takes its text from inside it: a value attribute does nothing
+  const area = h('textarea', { spellcheck: false, oninput: (e) => { view.textDraft = e.target.value; } }, draft);
   return h('div', { class: 'content-inner wide' },
     h('div', { class: 'page-head' }, h('h1', {}, 'Task file'),
       h('p', {}, 'Every task, group and page in one text. How it is written is explained in ', h('a', { href: 'example-tasks.txt', target: '_blank' }, 'the example'), '.')),
@@ -363,16 +362,19 @@ function textScreen() {
     h('div', { class: 'buttons' },
       h('button', {
         class: 'btn primary',
-        onclick: () => {
-          const text = view.textDraft ?? draft;
+        onclick: async () => {
+          const text = area.value;
           const { problems } = parse(text);
           if (problems.length) {
-            go({ problems });
+            go({ textDraft: text, problems });
             return;
           }
+          if (!text.trim() && local.doc?.text.trim()
+            && !await choice('Empty the list?', 'The box is empty. Saving it removes every task.', [['Empty it', true], ['Keep the list', false]])) return;
           view.textDraft = null;
           view.problems = [];
-          commit(text);
+          await commit(text);
+          render(); // saving the same text again changes nothing, but old problems should still go
         },
       }, 'Save'),
       h('button', { class: 'btn', onclick: () => go({ textDraft: null, problems: [] }) }, 'Undo my typing')));
