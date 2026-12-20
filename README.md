@@ -16,7 +16,7 @@ Keep your habit and cleaning tasks in one list, share it between two people, and
 ![The sheets for a month](docs/print.jpg)
 
 ## Use it
-Open https://xxvazquez.github.io/task_management/, or run it yourself with Python 3:
+Open https://xxvazquez-sheets.github.io/task_management/, or run it yourself with Python 3:
 
 ```bash
 npm start
@@ -33,13 +33,18 @@ changed the list at once, you choose which to keep. Save a copy of the task file
 
 Bank holidays are looked up at [date.nager.at](https://date.nager.at), which only gets the country and the year.
 
+It lives on a site of its own (`xxvazquez-sheets.github.io`): every page on the same site can read what the browser
+keeps for it, so nothing else is published there.
+
 To sync your own copy, put your Firebase project in `demo/js/firebase.js` and in the security policy of both
-`index.html` files, turn on Google sign-in, add your site to the authorised domains, and only allow your accounts to read
-and write `spaces/paper` (and `spaces/home` for the demo) in the database rules, with
-`spaces/paper/meta` writable only while it is empty.
+`index.html` files, turn on Google sign-in, add your site to the authorised domains, and use
+[`firebase/database.rules.json`](firebase/database.rules.json) as the database rules, with your two emails in place of
+the examples.
 
 ## Change it
 Plain HTML, CSS and JavaScript, no build step. `npm test` runs the checks (Node 20 or newer).
+`npm install`, then `npm run test:rules` checks the database rules and both apps' syncing in the Firebase emulator
+(needs Java 21).
 
 | Where | What |
 |---|---|
@@ -47,9 +52,10 @@ Plain HTML, CSS and JavaScript, no build step. `npm test` runs the checks (Node 
 | `paper/tasks.js` | Reading and writing the task file, pages and print sets |
 | `paper/sheets.js` | Printed sheets |
 | `paper/sync.js` | Sharing the list (uses `demo/js/crypto.js` and `demo/js/firebase.js`) |
+| `firebase/` | Database rules and their checks |
 
 ## Sticker tracker (demo)
-The earlier app, at [/demo/](https://xxvazquez.github.io/task_management/demo/). Put stickers on your household and habit tasks, see how you are doing, and print the same sheets on A4.
+The earlier app, at [/demo/](https://xxvazquez-sheets.github.io/task_management/demo/). Put stickers on your household and habit tasks, see how you are doing, and print the same sheets on A4.
 
 ![The app in a wide window](docs/desktop.png)
 

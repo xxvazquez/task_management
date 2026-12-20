@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "spaces": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'FIRST@EXAMPLE.COM' || auth.token.email == 'SECOND@EXAMPLE.COM')",
+      "home": {
+        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'FIRST@EXAMPLE.COM' || auth.token.email == 'SECOND@EXAMPLE.COM')"
+      },
+      "paper": {
+        "meta": {
+          ".write": "!data.exists() && auth != null && auth.token.email_verified == true && (auth.token.email == 'FIRST@EXAMPLE.COM' || auth.token.email == 'SECOND@EXAMPLE.COM')",
+          ".validate": "newData.hasChildren(['salt', 'check']) && newData.child('salt').isString() && newData.child('check').isString()",
+          "$other": { ".validate": "$other === 'salt' || $other === 'check'" }
+        },
+        "doc": {
+          ".write": "newData.exists() && auth != null && auth.token.email_verified == true && (auth.token.email == 'FIRST@EXAMPLE.COM' || auth.token.email == 'SECOND@EXAMPLE.COM')",
+          ".validate": "newData.isString() && newData.val().length < 5000000"
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

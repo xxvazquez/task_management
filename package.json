@@ -4,6 +4,12 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8123",
-    "test": "node --test test/*.test.js demo/test/*.test.js"
+    "test": "node --test test/*.test.js demo/test/*.test.js",
+    "test:rules": "firebase emulators:exec --config firebase/firebase.json --project demo-paper --only auth,database \"node --test --test-force-exit firebase/rules.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.0",
+    "firebase": "^11.0.0",
+    "firebase-tools": "^14.0.0"
   }
 }

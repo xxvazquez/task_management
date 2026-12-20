@@ -18,30 +18,34 @@ let loading;
 export function connect(root = 'spaces/home') {
   loading ||= Promise.all(['app', 'auth', 'database'].map((part) => import(`${LIBRARY}${part}.js`))).then(([app, auth, db]) => {
     const project = app.initializeApp(CONFIG);
-    const account = auth.getAuth(project);
     db.forceWebSockets(); // the other way loads scripts from the database, which the page doesn't allow
-    const base = db.ref(db.getDatabase(project), root);
-    const at = (path) => (path ? db.child(base, path) : base);
-    return {
-      /** Who is still signed in from last time, or null. */
-      user: async () => {
-        await account.authStateReady();
-        return account.currentUser;
-      },
-      signIn: async () => (await auth.signInWithPopup(account, new auth.GoogleAuthProvider())).user,
-      signOut: () => auth.signOut(account),
-      get: async (path) => (await db.get(at(path))).val(),
-      /** Writes only when nothing is there yet. Returns whether it did. */
-      create: async (path, value) => (await db.runTransaction(at(path), (now) => (now === null ? value : undefined))).committed,
-      /** Writes only when the value there is still "expected" (null: nothing). Returns whether it did. */
-      swap: async (path, expected, value) => (await db.runTransaction(at(path), (now) => ((now ?? null) === expected ? value : undefined), { applyLocally: false })).committed,
-      /** Writes several places at once; null removes. */
-      update: (values) => db.update(base, values),
-      watch: (onValue, onError) => db.onValue(base, (snapshot) => onValue(snapshot.val()), onError),
-    };
+    return remote(auth, db, auth.getAuth(project), db.getDatabase(project), root);
   }).catch((error) => {
     loading = null; // so the next try loads again
     throw error;
   });
   return loading;
+}
+
+/** What the apps use of the account and the database. The rules tests run it against the emulator. */
+export function remote(auth, db, account, database, root) {
+  const base = db.ref(database, root);
+  const at = (path) => (path ? db.child(base, path) : base);
+  return {
+    /** Who is still signed in from last time, or null. */
+    user: async () => {
+      await account.authStateReady();
+      return account.currentUser;
+    },
+    signIn: async () => (await auth.signInWithPopup(account, new auth.GoogleAuthProvider())).user,
+    signOut: () => auth.signOut(account),
+    get: async (path) => (await db.get(at(path))).val(),
+    /** Writes only when nothing is there yet. Returns whether it did. */
+    create: async (path, value) => (await db.runTransaction(at(path), (now) => (now === null ? value : undefined))).committed,
+    /** Writes only when the value there is still "expected" (null: nothing). Returns whether it did. */
+    swap: async (path, expected, value) => (await db.runTransaction(at(path), (now) => ((now ?? null) === expected ? value : undefined), { applyLocally: false })).committed,
+    /** Writes several places at once; null removes. */
+    update: (values) => db.update(base, values),
+    watch: (onValue, onError) => db.onValue(base, (snapshot) => onValue(snapshot.val()), onError),
+  };
 }
