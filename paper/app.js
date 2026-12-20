@@ -118,9 +118,23 @@ const view = {
 
 function go(changes) {
   Object.assign(view, changes);
+  if (menuOpen()) {
+    showMenu(false);
+    $('main').focus();
+  }
   render();
   $('main').scrollTo?.(0, 0);
   window.scrollTo(0, 0);
+}
+
+// In a narrow window the pages are behind the Menu button
+const menuOpen = () => document.body.classList.contains('menu-open');
+
+function showMenu(open) {
+  document.body.classList.toggle('menu-open', open);
+  $('menu').setAttribute('aria-expanded', open);
+  $('main').inert = open;
+  if (open) ($('nav').querySelector('[aria-current]') || $('nav').querySelector('button'))?.focus();
 }
 
 const pageKey = (page) => `${page.kind}/${page.name}`;
@@ -481,6 +495,13 @@ async function render() {
 /** Runs after the browser has moved the focus on, so the next field keeps it. */
 const later = (fn) => setTimeout(fn);
 
+$('menu').onclick = () => showMenu(!menuOpen());
+matchMedia('(max-width: 760px)').onchange = () => showMenu(false);
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !menuOpen()) return;
+  showMenu(false);
+  $('menu').focus();
+});
 $('undo').onclick = () => undo(history.back, history.forward);
 $('redo').onclick = () => undo(history.forward, history.back);
 document.addEventListener('keydown', (e) => {

@@ -13,12 +13,12 @@
 </head>
 <body>
 <div class="app">
-<aside class="side">
+<aside id="side" class="side">
 <p class="brand">Habit & cleaning sheets</p>
 <nav id="nav" aria-label="Pages"></nav>
 </aside>
 <div class="work">
-<header class="topbar"><span id="state" class="state" aria-live="polite"></span>
+<header class="topbar"><button id="menu" class="btn" aria-expanded="false" aria-controls="side">Menu</button><span id="state" class="state" aria-live="polite"></span>
 <button id="undo" class="btn quiet" title="Undo (⌘Z)" disabled>Undo</button><button id="redo" class="btn quiet" title="Redo (⇧⌘Z)" disabled>Redo</button></header>
 <main id="main" class="content" tabindex="-1"></main>
 </div>
