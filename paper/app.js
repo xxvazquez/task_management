@@ -281,6 +281,20 @@ function pageScreen(pages) {
     page.others > 0 && h('p', { class: 'hint' }, `Ends with ${page.others} “other” row${page.others > 1 ? 's' : ''} to write in.`));
 }
 
+/** Prints one set on its own. Browsers offer the page title as the PDF's name, so it becomes the set's. */
+function saveAsPdf(set, name) {
+  const title = document.title;
+  document.body.classList.add('print-one');
+  set.classList.add('printing');
+  document.title = name;
+  window.addEventListener('afterprint', () => {
+    document.body.classList.remove('print-one');
+    set.classList.remove('printing');
+    document.title = title;
+  }, { once: true });
+  window.print();
+}
+
 async function printScreen(pages) {
   const s = settings();
   const month = `${view.month}-01`;
@@ -295,7 +309,9 @@ async function printScreen(pages) {
   const options = { started: s.started, fromHalf, isHoliday, iconOf };
   const chosen = sets.filter((set) => !view.skip.has(set.name));
   const sheets = chosen.map((set) => h('div', { class: 'set' },
-    h('h2', { class: 'set-name' }, setTitle(set, month, options)),
+    h('div', { class: 'set-head' },
+      h('h2', { class: 'set-name' }, setTitle(set, month, options)),
+      h('button', { class: 'btn', onclick: (e) => saveAsPdf(e.target.closest('.set'), setTitle(set, month, options)) }, 'Save as PDF')),
     Object.assign(h('div', { class: 'sheets' }), { innerHTML: setPages(set, month, options).join('') })));
   return h('div', { class: 'content-inner wide' },
     h('div', { class: 'page-head' }, h('h1', {}, 'Print')),

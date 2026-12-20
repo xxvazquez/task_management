@@ -138,7 +138,8 @@ dialog p { color: var(--ink-2); }
 .print-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px; }
 .print-controls .field { margin: 0; }
 .sets { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 7px; }
-.set-name { margin: 28px 0 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.set-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 28px 0 10px; }
+.set-name { font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .sheets { zoom: .62; display: flex; flex-direction: column; gap: 24px; }
 .sheets .paper { box-shadow: 0 1px 6px rgba(0, 0, 0, .18); }
 
@@ -193,11 +194,14 @@ dialog p { color: var(--ink-2); }
 @page { size: 297mm 210mm; margin: 0; }
 @media print {
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .side, .topbar, .page-head, .print-controls, .hint, .set-name { display: none !important; }
+  .side, .topbar, .page-head, .print-controls, .hint, .set-head { display: none !important; }
   .app { display: block; }
   .content { padding: 0; }
   .content-inner.wide { max-width: none; }
   .sheets { zoom: 1; gap: 0; display: block; }
   .sheets .paper { box-shadow: none; }
   .set:last-child .paper:last-child { break-after: auto; }
+  /* "Save as PDF" on one set: only that set, with no blank page after it */
+  .print-one .set:not(.printing) { display: none; }
+  .print-one .set.printing .paper:last-child { break-after: auto; }
 }

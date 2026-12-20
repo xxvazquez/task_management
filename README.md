@@ -11,6 +11,7 @@ Keep your habit and cleaning tasks in one list, share it between two people, and
   workday tasks on weekends and on the bank holidays of your country.
 - **Printing**: pick a month. Daily sheets hold days 1–16 on the front and 17–end on the back; weekly sheets 15 weeks,
   monthly and seasonal ones a year, counted from the start date in Setup. Print at 100% / Actual size.
+  **Save as PDF** next to a set gives that set on its own, named after it (e.g. “Daily – December 2026”).
 
 ![The sheets for a month](docs/print.jpg)
 
