@@ -1,0 +1,28 @@
+# Puts the app on Firebase Hosting after every push to main. Hosting only: the database rules are never sent from here.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # to sign in to Google without a stored key
+
+concurrency: deploy # one at a time, so an older version can't land last
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm run site
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/161307353051/locations/global/workloadIdentityPools/github/providers/task-management
+          service_account: github-deploy@sticker-tracker-37429.iam.gserviceaccount.com
+      - run: npx --yes firebase-tools@16 deploy --only hosting --project sticker-tracker-37429 --non-interactive

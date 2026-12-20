@@ -1,0 +1,9 @@
+{
+  "hosting": {
+    "site": "sticker-tracker-37429",
+    "public": "site",
+    "headers": [
+      { "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    ]
+  }
+}

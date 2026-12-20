@@ -6,5 +6,7 @@
 *.pdf
 .DS_Store
 node_modules/
+/site/
+.firebase/
 package-lock.json
 *-debug.log

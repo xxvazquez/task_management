@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8123",
+    "site": "rm -rf site && mkdir site && git archive HEAD index.html example-tasks.txt LICENSE licenses paper demo ':!demo/test' ':!demo/tools' | tar -x -C site",
     "test": "node --test test/*.test.js demo/test/*.test.js",
     "test:rules": "firebase emulators:exec --config firebase/firebase.json --project demo-paper --only auth,database \"node --test --test-force-exit firebase/rules.test.js\""
   },

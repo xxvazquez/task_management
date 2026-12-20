@@ -16,7 +16,7 @@ Keep your habit and cleaning tasks in one list, share it between two people, and
 ![The sheets for a month](docs/print.jpg)
 
 ## Use it
-Open https://xxvazquez-sheets.github.io/task_management/, or run it yourself with Python 3:
+Open https://sticker-tracker-37429.web.app, or run it yourself with Python 3:
 
 ```bash
 npm start
@@ -33,8 +33,8 @@ changed the list at once, you choose which to keep. Save a copy of the task file
 
 Bank holidays are looked up at [date.nager.at](https://date.nager.at), which only gets the country and the year.
 
-It lives on a site of its own (`xxvazquez-sheets.github.io`): every page on the same site can read what the browser
-keeps for it, so nothing else is published there.
+It lives on a site of its own (`sticker-tracker-37429.web.app`): every page on the same site can read what the browser
+keeps for it, so nothing else is published there. Always use that address: the same app on another one starts empty.
 
 To sync your own copy, put your Firebase project in `demo/js/firebase.js` and in the security policy of both
 `index.html` files, turn on Google sign-in, add your site to the authorised domains, and use
@@ -53,9 +53,21 @@ Plain HTML, CSS and JavaScript, no build step. `npm test` runs the checks (Node 
 | `paper/sheets.js` | Printed sheets |
 | `paper/sync.js` | Sharing the list (uses `demo/js/crypto.js` and `demo/js/firebase.js`) |
 | `firebase/` | Database rules and their checks |
+| `firebase.json`, `.github/workflows/deploy.yml` | Putting the app online |
+
+## Put it online
+Every push to `main` runs the checks and puts the app on Firebase Hosting (free plan). `npm run site` picks what goes
+online, from committed files only: a new file or folder outside `paper/` and `demo/` has to be added there. Browsers
+check for a new version of every file each time the app opens, so old and new ones don't get mixed.
+
+The database rules never go along: paste them into the Firebase console by hand, with the real emails.
+
+GitHub signs in to Google [without a stored key](https://github.com/google-github-actions/auth#indirect-wif), with an
+account that can only change Hosting. For your own copy, set that up in your project and change the names in
+`firebase.json` and `deploy.yml`.
 
 ## Sticker tracker (demo)
-The earlier app, at [/demo/](https://xxvazquez-sheets.github.io/task_management/demo/). Put stickers on your household and habit tasks, see how you are doing, and print the same sheets on A4.
+The earlier app, at [/demo/](https://sticker-tracker-37429.web.app/demo/). Put stickers on your household and habit tasks, see how you are doing, and print the same sheets on A4.
 
 ![The app in a wide window](docs/desktop.png)
 
