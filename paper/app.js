@@ -451,8 +451,7 @@ function startScreen() {
     h('div', { class: 'buttons' },
       h('button', { class: 'btn primary', onclick: async () => { await commit(await (await fetch('example-tasks.txt')).text()); go({ screen: 'page' }); } }, 'Try the example'),
       h('button', { class: 'btn', onclick: () => { importFile(); } }, 'Import a task file'),
-      h('button', { class: 'btn', onclick: () => go({ screen: 'setup' }) }, 'Sign in to a shared list')),
-    h('p', { class: 'hint' }, h('a', { href: 'demo/' }, 'The sticker tracker'), ' is the earlier app, kept as a demo.'));
+      h('button', { class: 'btn', onclick: () => go({ screen: 'setup' }) }, 'Sign in to a shared list')));
 }
 
 let rendering = 0;
