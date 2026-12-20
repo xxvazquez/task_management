@@ -137,6 +137,7 @@ dialog p { color: var(--ink-2); }
 
 .print-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px; }
 .print-controls .field { margin: 0; }
+.print-controls > .check { padding-bottom: 7px; }
 .sets { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 7px; }
 .set-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 28px 0 10px; }
 .set-name { font-size: 13px; font-weight: 600; color: var(--ink-2); }
