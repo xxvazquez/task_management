@@ -9,16 +9,18 @@ const CONFIG = {
   appId: '1:161307353051:web:3182aad47bbe3716e4d1fe',
 };
 const LIBRARY = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
-const ROOT = 'spaces/home';
 
 let loading;
-/** Loading early keeps the sign-in window from being blocked: it has to open right after the tap. */
-export function connect() {
+/**
+ * Loading early keeps the sign-in window from being blocked: it has to open right after the tap.
+ * root: where this app keeps its data in the database.
+ */
+export function connect(root = 'spaces/home') {
   loading ||= Promise.all(['app', 'auth', 'database'].map((part) => import(`${LIBRARY}${part}.js`))).then(([app, auth, db]) => {
     const project = app.initializeApp(CONFIG);
     const account = auth.getAuth(project);
     db.forceWebSockets(); // the other way loads scripts from the database, which the page doesn't allow
-    const base = db.ref(db.getDatabase(project), ROOT);
+    const base = db.ref(db.getDatabase(project), root);
     const at = (path) => (path ? db.child(base, path) : base);
     return {
       /** Who is still signed in from last time, or null. */

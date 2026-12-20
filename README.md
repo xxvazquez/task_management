@@ -1,6 +1,53 @@
-# Sticker tracker
+# Habit & cleaning sheets
 
-Put stickers on your household and habit tasks, see how you are doing, and print the same sheets on A4.
+Keep your habit and cleaning tasks in one list, share it between two people, and print it as A4 sheets with
+9 mm circles for 8 mm stickers.
+
+![Editing the tasks of a page](docs/editor.jpg)
+
+- **Pages**: daily, weekly, monthly and seasonal, each with its own bands of tasks. A page that gets too full goes on to
+  another; a band is never split, and circles never shrink.
+- **Tasks**: a small note, one to three circles, and the days they are on. Other days get a crossed-out circle; so do
+  workday tasks on weekends and on the bank holidays of your country.
+- **Printing**: pick a month. Daily sheets hold days 1–16 on the front and 17–end on the back; weekly sheets 15 weeks,
+  monthly and seasonal ones a year, counted from the start date in Setup. Print at 100% / Actual size.
+
+![The sheets for a month](docs/print.jpg)
+
+## Use it
+Open https://xxvazquez.github.io/task_management/, or run it yourself with Python 3:
+
+```bash
+npm start
+```
+
+That one is at http://localhost:8123. Try the example, or import a [task file](example-tasks.txt), which also explains
+how pages, bands and print sets are written.
+
+## Your data
+The list is kept in your browser. Sign in with Google in **Setup** to have the same list on every device: it is locked
+with your shared password before it leaves the device, and stored in a Firebase Realtime Database. Without the password
+nobody can read it, and it can't be recovered. When both devices changed the list before they could share it, you choose
+which to keep. Save a copy of the task file now and then in **Setup**.
+
+Bank holidays are looked up at [date.nager.at](https://date.nager.at), which only gets the country and the year.
+
+To sync your own copy, put your Firebase project in `demo/js/firebase.js` and in the security policy of both
+`index.html` files, turn on Google sign-in, add your site to the authorised domains, and only allow your accounts to read
+and write `spaces/paper` (and `spaces/home` for the demo) in the database rules.
+
+## Change it
+Plain HTML, CSS and JavaScript, no build step. `npm test` runs the checks (Node 20 or newer).
+
+| Where | What |
+|---|---|
+| `paper/app.js` | Screens |
+| `paper/tasks.js` | Reading and writing the task file, pages and print sets |
+| `paper/sheets.js` | Printed sheets |
+| `paper/sync.js` | Sharing the list (uses `demo/js/crypto.js` and `demo/js/firebase.js`) |
+
+## Sticker tracker (demo)
+The earlier app, at [/demo/](https://xxvazquez.github.io/task_management/demo/). Put stickers on your household and habit tasks, see how you are doing, and print the same sheets on A4.
 
 ![The app in a wide window](docs/desktop.png)
 
@@ -16,39 +63,15 @@ On a phone:
 
 ![A printed sheet](docs/sheet.png)
 
-## Use it
-Open https://xxvazquez.github.io/task_management/, or run it yourself with Python 3:
-
-```bash
-npm start
-```
-
-That one is at http://localhost:8123. Start empty, try the example or import a [task file](example-tasks.txt).
-
-## Your data
-Tasks and stickers are kept in your browser. Save a backup now and then in **Setup**.
-
-Sign in with Google to have the same tasks, stickers and stats on every device. They are locked with your shared password
-before they leave the device, and stored in a Firebase Realtime Database. Without the password nobody can read them, and
-it can't be recovered. Changes made offline are sent later.
-
-Bank holidays are looked up at [date.nager.at](https://date.nager.at), which only gets the country and the year.
-
-To sync your own copy, put your Firebase project in `js/firebase.js` and in the security policy in `index.html`, turn on
-Google sign-in, and only allow your accounts to read and write `spaces/home` in the database rules.
-
-## Change it
-Plain HTML, CSS and JavaScript, no build step. `npm test` runs the checks (Node 20 or newer).
-
 | Where | What |
 |---|---|
-| `js/app.js`, `js/editor.js` | Screens |
-| `js/components.js` | Shared building blocks |
-| `js/store.js`, `js/tasks.js` | Saving, counting, the task list |
-| `js/sync.js`, `js/crypto.js`, `js/firebase.js` | Syncing, locking, Google sign-in |
-| `js/dates.js`, `js/holidays.js` | Days, weeks, seasons, days off |
-| `js/paper.js` | Printed sheets |
-| `tools/` | Draws the pixel font, stickers and icons |
+| `demo/js/app.js`, `demo/js/editor.js` | Screens |
+| `demo/js/components.js` | Shared building blocks |
+| `demo/js/store.js`, `demo/js/tasks.js` | Saving, counting, the task list |
+| `demo/js/sync.js`, `demo/js/crypto.js`, `demo/js/firebase.js` | Syncing, locking, Google sign-in |
+| `demo/js/dates.js`, `demo/js/holidays.js` | Days, weeks, seasons, days off |
+| `demo/js/paper.js` | Printed sheets |
+| `demo/tools/` | Draws the pixel font, stickers and icons |
 
 ## Licences
 | What | Licence |

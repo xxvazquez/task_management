@@ -1,48 +1,78 @@
-# EXAMPLE TASK LIST
-# You can do everything in the app; a file like this is only a quick way to bring in many tasks at once.
+# EXAMPLE TASK LIST (made up)
+# Everything can be changed in the editor; this file is just the whole list as text.
 #
-#   PEOPLE: Me, Partner                names, to say whose a task is
-#   ## Title | Subtitle | repeat       a group of tasks
-#                                      repeat: daily, weekdays, weekly, monthly, quarterly, twice-yearly
-#      | page: Name | band: Heading    optional: put groups on the same page, each under its own heading
-#      | for: Me                        optional: personal tasks; without it they are shared
-#   - Task                             a task with one circle
-#   - Task | small note | x2           a note under the task, and two circles
-#   - Task | icon: sun                 choose the icon
-#   - Other | write                    a line to write what it was
+#   ==== Name ====                          a category, only to keep the file tidy
+#   ## Title | Subtitle | repeat            a group of tasks
+#                                           repeat: daily, weekdays, weekly, monthly, quarterly, twice-yearly
+#      | page: Name                         optional: the printed page it goes on (else its title);
+#                                           groups with the same page name share it
+#      | band: Heading                      optional: a heading on that page; groups with the same band share it
+#      | print: Name                        optional, daily pages: printed as a set of their own (e.g. one person's)
+#      | others: 2                          optional: rows at the end of the page to write in
+#      | icon: name                         optional: the page's picture
+#   - Task                                  a task with one circle
+#   - Task | small note | x2                a note under it, and two circles
+#   - Task | days: mon wed fri              only on those days (or days: mon-fri); the others are crossed out
+#   - Task | icon: name                     choose the picture
+#
+# Workdays (weekdays) tasks are also crossed out on the bank holidays of the country chosen in Setup.
+# Tasks print in lowercase.
 
-PEOPLE: Me, Partner
+==== Self-care ====
 
-## Good Morning | Start the day | daily | page: Morning & Evening | band: Morning | for: Me
+## Good Morning | Start the day | daily | page: Morning & Evening Routines | band: Morning
 - Drink a glass of water
+- Air the bedroom
 - Make the bed
 - Brush teeth | x2
 
-## Good Evening | Wind down | daily | page: Morning & Evening | band: Evening | for: Me
-- Read | 10 minutes
-- Put the phone away
-- Other | write
+## Good Evening | Wind down | daily | page: Morning & Evening Routines | band: Evening
+- Put the phone away | by 10pm
+- Read | 10 min
 
-## Workdays | Pace yourself | weekdays | page: Workdays | for: Partner
+## Daily Vitamins | One a day | daily | page: Daily Vitamins | others: 2
+- Take vitamin D
+- Take a multivitamin | with breakfast
+
+## Workdays | Pace yourself | weekdays | page: Daily Body & Work | band: Work
 - Take a proper lunch break
-- Go for a walk
+- Go for a walk | days: mon wed fri
 
+==== Partner ====
 
-## Daily Home | Quick jobs | daily | page: Home
+## Partner's Habits | Every day | daily | page: Partner's Daily Habits | print: Partner
+- Stretch | 5 min
+- Water the plants | days: mon thu
+
+==== Home ====
+
+## Daily Home | Quick jobs | daily | page: Daily Home & Kitchen | band: Home
+- Open the windows
+- Hoover the hall
+
+## Daily Kitchen | Quick jobs | daily | page: Daily Home & Kitchen | band: Kitchen
 - Load the dishwasher
-- Wipe the table
+- Wipe the worktops | sink and hob
 
-## Weekly Home | Bigger jobs | weekly | page: Weekly Home
-- Hoover
+## Weekly Home | Bigger jobs | weekly | page: Weekly Home & Bathroom | band: Home
+- Change the bed sheets
+- Dust the shelves
+- Hoover everywhere
+
+## Weekly Bathroom | Bigger jobs | weekly | page: Weekly Home & Bathroom | band: Bathroom
 - Clean the shower
-- Do the laundry | x2
+- Change the hand towel
+
+## Weekly Laundry | Clothes | weekly | page: Weekly Laundry
+- Wash the light clothes
+- Wash the dark clothes | x2
 
 ## Monthly Home | Once a month | monthly | page: Monthly Home
-- Clean the fridge
-- Dust the shelves
+- Clean out the fridge
+- Clean the oven
 
-## Seasonal Home | Every three months | quarterly | page: Seasonal Home | band: Every three months
+## Seasonal Home | Every three months | quarterly | page: Seasonal Maintenance | band: Every three months
 - Clean the windows
 
-## Seasonal Home | Every six months | twice-yearly | page: Seasonal Home | band: Every six months
-- Sort out the wardrobe
+## Seasonal Home | Every six months | twice-yearly | page: Seasonal Maintenance | band: Every six months
+- Turn the mattress
