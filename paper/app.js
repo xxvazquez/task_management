@@ -139,15 +139,20 @@ function showMenu(open) {
 
 const pageKey = (page) => `${page.kind}/${page.name}`;
 
+/** Options are [label, value, safe]. The first is the default; Escape gives the safe one, or else the last. */
 function choice(title, text, options) {
   return new Promise((resolve) => {
     const dialog = $('dialog');
     dialog.replaceChildren(h('h2', {}, title), h('p', {}, text), h('div', { class: 'buttons' },
       options.map(([label, value], i) => h('button', { class: `btn ${i ? '' : 'primary'}`, onclick: () => { dialog.close(); resolve(value); } }, label))));
-    dialog.oncancel = () => resolve(options.at(-1)[1]);
+    dialog.oncancel = () => resolve((options.find(([, , safe]) => safe) || options.at(-1))[1]);
     dialog.showModal();
   });
 }
+
+/** Asks before an empty text takes the place of a list. */
+const mayReplace = async (text) => !!text.trim() || !local.doc?.text.trim()
+  || choice('Empty the list?', 'There is nothing in the new one. Every task would be removed.', [['Keep the list', false, true], ['Empty it', true]]);
 
 const iconEl = (name) => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -369,8 +374,7 @@ function textScreen() {
             go({ textDraft: text, problems });
             return;
           }
-          if (!text.trim() && local.doc?.text.trim()
-            && !await choice('Empty the list?', 'The box is empty. Saving it removes every task.', [['Empty it', true], ['Keep the list', false]])) return;
+          if (!await mayReplace(text)) return;
           view.textDraft = null;
           view.problems = [];
           await commit(text);
@@ -449,6 +453,7 @@ function importFile() {
       go({ screen: 'text', textDraft: text, problems });
       return;
     }
+    if (!await mayReplace(text)) return;
     await commit(text, settings());
     go({ screen: 'page', page: '' });
   };
