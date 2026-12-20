@@ -1,0 +1,54 @@
+/* The paper sheets: black on white, A4 landscape, sizes in points. They take nothing from the look of the app. */
+@font-face { font-family: Inter; src: url("../demo/fonts/Inter.ttf"); font-weight: 100 900; font-display: swap; }
+
+.paper { position: relative; width: 842pt; height: 595pt; overflow: hidden; background: #fff; color: #111;
+  font: 400 14px/1.45 Inter, sans-serif; font-optical-sizing: none; letter-spacing: normal; break-after: page; }
+.paper * { box-sizing: border-box; }
+.paper svg circle { fill: none; stroke: #888; stroke-width: .6; stroke-dasharray: 2.2 1.6; }
+.paper svg .x { stroke: #bbb; stroke-width: .6; stroke-dasharray: 2.2 1.6; }
+.paper .light { font-weight: 300; } .paper .bold { font-weight: 700; }
+.paper .frame { position: absolute; left: 22pt; right: 22pt; top: 34pt; bottom: 8pt; border: .5pt solid #555; border-radius: 8pt; }
+.paper .tabs { position: absolute; left: 34pt; right: 34pt; top: 7pt; display: flex; }
+.paper .tabs > i { display: block; flex-basis: 0; }
+.paper .tab { flex: none; height: 27.5pt; border: .5pt solid #555; border-bottom: 0; background: #fff; border-radius: 8pt 8pt 0 0;
+  padding: 1pt 14pt 0 12pt; display: flex; align-items: center; gap: 9pt; white-space: nowrap; position: relative; z-index: 1; }
+.paper .ticon { width: 15pt; height: 15pt; color: #111; }
+.paper .tab .t { font-size: 13pt; line-height: 1; display: flex; align-items: center; height: 15pt; gap: .27em; }
+.paper .tab .div { width: .5pt; height: 15pt; background: #bbb; }
+.paper .tab .mo { display: flex; flex-direction: column; justify-content: center; height: 15pt; line-height: 1; gap: 1.5pt; }
+.paper .tab .mo b { font-size: 8.5pt; color: #111; } .paper .tab .mo span { font-size: 7pt; color: #666; }
+.paper .heads { position: absolute; left: 243.75pt; width: 570pt; top: 39pt; display: grid; line-height: 1.1; }
+.paper .heads .col { text-align: center; white-space: nowrap; height: 22pt; }
+.paper .heads b { font-size: 8.5pt; font-weight: 700; display: block; }
+.paper .heads i { font-style: normal; font-size: 7.5pt; color: #555; display: block; }
+.paper .rule { position: absolute; left: 28.5pt; right: 28.17pt; top: 61pt; height: .5pt; background: #111; }
+.paper .rows { position: absolute; left: 28.5pt; right: 28.17pt; top: 61.75pt; }
+.paper .row { position: relative; display: flex; align-items: stretch; border-bottom: .5pt dotted #999; }
+.paper .sec { display: flex; align-items: center; height: 23pt; font-size: 10.5pt; font-weight: 700; background: #f4f4f4;
+  padding-left: 6pt; border-bottom: .5pt solid #ccc; }
+.paper .label { width: 215.25pt; display: flex; align-items: center; }
+.paper .icon { position: absolute; left: 0; width: 15.2pt; height: 15.2pt; color: #111; }
+.paper .txt { margin-left: 26.7pt; max-width: 186pt; }
+.paper .tt { font-size: 10pt; line-height: 1.12; }
+.paper .note { font-size: 7.5pt; color: #555; line-height: 1.18; margin-top: 2pt; max-width: 165pt; }
+.paper .cells { flex: 1; display: grid; }
+.paper .cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5pt; }
+.paper .cell svg { display: block; }
+.paper .cell.other { gap: 0; justify-content: flex-start; padding-top: 3pt; }
+.paper .other u { display: block; width: 29pt; height: 17pt; border-bottom: .75pt solid #777; }
+.paper .wk { border-left: .75pt solid #999; }
+
+@page { size: 297mm 210mm; margin: 0; }
+@media print {
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .side, .topbar, .details, .page-head, .print-controls, .hint, .set-head { display: none !important; }
+  .app { display: block; }
+  .content { padding: 0; }
+  .content-inner.wide { max-width: none; }
+  .sheets { zoom: 1; gap: 0; display: block; }
+  .sheets .paper { outline: none; }
+  .set:last-child .paper:last-child { break-after: auto; }
+  /* "Save as PDF" on one set: only that set, with no blank page after it */
+  .print-one .set:not(.printing) { display: none; }
+  .print-one .set.printing .paper:last-child { break-after: auto; }
+}

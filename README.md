@@ -14,34 +14,46 @@ You need a Google account that has been given access, and the shared password. D
 
 | 1. Open the app | 2. Sign in | 3. Type the password | 4. Done |
 |---|---|---|---|
-| ![The start screen](docs/phone-start.png) | ![Setup, with the sign-in button](docs/phone-sign-in.png) | ![Typing the shared password](docs/phone-password.png) | ![A page of tasks](docs/phone-tasks.png) |
+| ![The start screen](docs/phone-start.jpg) | ![Setup, with the sign-in button](docs/phone-sign-in.jpg) | ![Typing the shared password](docs/phone-password.jpg) | ![A page of tasks](docs/phone-tasks.jpg) |
 | Press **Sign in to a shared list**. | Press **Sign in with Google** and pick your account. | Type the password you both use and press **Open**. | The top bar says **Shared**: you both see the same list. |
 
 ## Find your way around
 On a computer the pages are on the left. On a phone they are behind the **Menu** button.
 
-<img src="docs/phone-menu.png" width="260" alt="The menu on a phone">
+<img src="docs/phone-menu.jpg" width="260" alt="The menu on a phone">
 
 - **Daily, Weekly, Monthly, Seasonal**: the pages of tasks. The number is how many tasks a page has.
 - **Print**: the sheets, ready to print.
 - **Task file**: the whole list as one text, for big changes.
 - **Setup**: signing in, the country for bank holidays, the start date, and saving a copy.
 
+The buttons under a page's name jump to the first page of each kind.
+
 ## Change the tasks
 Open a page and change it right there. There is no save button: changes are kept and shared as you make them.
+
+In the list:
 
 | To | Do this |
 |---|---|
 | Rename a task | Click its name and type |
-| Add a small note, like a time or an amount | Click just under the name and type |
-| Do it more than once | **+** and **−** set one to three circles |
-| Choose its days (daily pages) | Click the letters **M T W T F S S**; the other days are crossed out on paper |
+| Add a small note, like a time or an amount | Click at the end of its row and type; on a phone, use its details |
 | Change its picture | Click the picture, or the dashed box if it has none |
-| Change the order | **↑** and **↓** |
-| Move it to another group | **→** |
-| Remove it | **×** |
-| Add one | **+ Add a task** at the end of a group |
+| Add one | **Add task**, under each group |
 | Take back a mistake | **Undo**, at the top |
+
+The rest is in the task's details. On a computer they are on the right, for the task you click. On a phone or in a
+narrow window, press **•••**.
+
+<img src="docs/phone-details.jpg" width="260" alt="The details of a task on a phone">
+
+| To | Do this |
+|---|---|
+| Do it more than once | **+** and **−** set one to three circles |
+| Move it to another group | Choose it in **Group** |
+| Change the order | **↑** and **↓** |
+| Choose its days (daily pages) | Click the letters **M T W T F S S**; the other days are crossed out on paper |
+| Remove it | **Remove task** |
 
 ![Choosing a picture for a task](docs/picture.jpg)
 
@@ -92,7 +104,8 @@ Plain HTML, CSS and JavaScript, no build step.
 |---|---|
 | `paper/app.js` | Screens |
 | `paper/tasks.js` | Reading and writing the task file, pages and print sets |
-| `paper/sheets.js` | Printed sheets |
+| `paper/sheets.js`, `paper/print.css` | Printed sheets, always black on white |
+| `paper/style.css`, `paper/icons.svg` | The look of the app and its own icons |
 | `paper/sync.js` | Sharing the list (uses `demo/js/crypto.js` and `demo/js/firebase.js`) |
 | [`example-tasks.txt`](example-tasks.txt) | An example list, which also explains how the task file is written |
 | `firebase/` | Database rules and their checks |

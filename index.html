@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://date.nager.at https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://*.europe-west1.firebasedatabase.app wss://*.europe-west1.firebasedatabase.app; frame-src https://sticker-tracker-37429.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#f2f5f7">
+<meta name="theme-color" content="#f4f9fc">
 <title>Habit & cleaning sheets</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%233f7f80' stroke-width='3' stroke-dasharray='5 4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%2316807c' stroke-width='3' stroke-dasharray='5 4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="paper/style.css">
+<link rel="stylesheet" href="paper/print.css">
 <script type="module" src="paper/app.js"></script>
 </head>
 <body>
@@ -18,10 +19,11 @@
 <nav id="nav" aria-label="Pages"></nav>
 </aside>
 <div class="work">
-<header class="topbar"><button id="menu" class="btn" aria-expanded="false" aria-controls="side">Menu</button><span id="state" class="state" aria-live="polite"></span>
-<button id="undo" class="btn quiet" title="Undo (⌘Z)" disabled>Undo</button><button id="redo" class="btn quiet" title="Redo (⇧⌘Z)" disabled>Redo</button></header>
+<header class="topbar"><button id="menu" class="btn" aria-expanded="false" aria-controls="side"><svg class="ic" aria-hidden="true"><use href="paper/icons.svg#menu"/></svg>Menu</button><span id="state" class="state" aria-live="polite"></span>
+<button id="undo" class="btn quiet" title="Undo (⌘Z)" disabled><svg class="ic" aria-hidden="true"><use href="paper/icons.svg#undo"/></svg>Undo</button><button id="redo" class="btn quiet" title="Redo (⇧⌘Z)" disabled><svg class="ic" aria-hidden="true"><use href="paper/icons.svg#redo"/></svg>Redo</button></header>
 <main id="main" class="content" tabindex="-1"></main>
 </div>
+<aside id="details" class="details" aria-label="Task details" tabindex="-1"></aside>
 </div>
 <dialog id="dialog"></dialog>
 <noscript>This page needs JavaScript.</noscript>

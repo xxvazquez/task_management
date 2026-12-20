@@ -1,5 +1,5 @@
 // The task editor and the printed sheets. Everything is kept in this browser and, once signed in, shared.
-import { today } from '../demo/js/dates.js';
+import { format, today } from '../demo/js/dates.js';
 import { h } from '../demo/js/dom.js';
 import { connect } from '../demo/js/firebase.js';
 import { Holidays } from '../demo/js/holidays.js';
@@ -85,8 +85,19 @@ async function commit(text = write(model), newSettings = settings()) {
   await apply({ text, settings: newSettings });
 }
 
+/** Reads the list again. The selected task stays selected when it has moved within its group. */
+function reload(text) {
+  const { selected } = view;
+  const name = sheetsOf(model)[selected?.group]?.tasks[selected.index]?.text;
+  model = parse(text);
+  const tasks = sheetsOf(model)[selected?.group]?.tasks;
+  if (!tasks || tasks[selected.index]?.text === name) return;
+  const index = tasks.findIndex((t) => t.text === name);
+  if (index >= 0) selected.index = index;
+}
+
 async function apply(doc) {
-  model = parse(doc.text);
+  reload(doc.text);
   await local.save(doc, true);
   sync.send();
   render();
@@ -106,7 +117,7 @@ const sync = new Sync(local, () => connect('spaces/paper'), (theirs) => choice(
 ));
 sync.addEventListener('change', () => render());
 sync.addEventListener('received', () => {
-  model = parse(local.doc.text);
+  reload(local.doc.text);
   render();
 });
 
@@ -114,6 +125,7 @@ sync.addEventListener('received', () => {
 
 const view = {
   screen: local.doc ? 'page' : 'start', page: '', month: today().slice(0, 7), fromHalf: null, skip: new Set(), textDraft: null, problems: [],
+  selected: null, // { group, index }: the task shown in the details
 };
 
 function go(changes) {
@@ -122,6 +134,7 @@ function go(changes) {
     showMenu(false);
     $('main').focus();
   }
+  if (detailsOpen()) showDetails(false);
   render();
   $('main').scrollTo?.(0, 0);
   window.scrollTo(0, 0);
@@ -135,6 +148,18 @@ function showMenu(open) {
   $('menu').setAttribute('aria-expanded', open);
   $('main').inert = open;
   if (open) ($('nav').querySelector('[aria-current]') || $('nav').querySelector('button'))?.focus();
+}
+
+// The details are beside the tasks in a wide window; in others they open over them
+const besideTasks = matchMedia('(min-width: 1160px)');
+const detailsOpen = () => document.body.classList.contains('details-open');
+
+function showDetails(open) {
+  const over = open && !besideTasks.matches;
+  document.body.classList.toggle('details-open', over);
+  for (const el of [$('side'), document.querySelector('.work')]) el.inert = over;
+  if (open) $('details').focus({ preventScroll: true });
+  else document.querySelector('.task.selected .more')?.focus();
 }
 
 const pageKey = (page) => `${page.kind}/${page.name}`;
@@ -154,15 +179,17 @@ function choice(title, text, options) {
 const mayReplace = async (text) => !!text.trim() || !local.doc?.text.trim()
   || choice('Empty the list?', 'There is nothing in the new one. Every task would be removed.', [['Keep the list', false, true], ['Empty it', true]]);
 
-const iconEl = (name) => {
+const iconEl = (name, file = 'demo/icons.svg') => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'ic');
   svg.setAttribute('aria-hidden', 'true');
   const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  use.setAttribute('href', `demo/icons.svg#${name}`);
+  use.setAttribute('href', `${file}#${name}`);
   svg.append(use);
   return svg;
 };
+/** The app's own icons, apart from the pictures tasks can have. */
+const ui = (name) => iconEl(name, 'paper/icons.svg');
 
 function pickIcon(task) {
   const dialog = $('dialog');
@@ -185,32 +212,38 @@ function pickIcon(task) {
 // ---- screens ----
 
 function nav(pages) {
-  const link = (label, changes, current, extra) => h('button', {
+  const link = (label, icon, changes, current, extra) => h('button', {
     class: 'nav-link', 'aria-current': current ? 'page' : null, onclick: () => go(changes),
-  }, h('span', { class: 'label' }, label), extra);
+  }, icon, h('span', { class: 'label' }, label), extra);
   const groups = KINDS.map((kind) => {
     const list = pages.filter((p) => p.kind === kind);
     if (!list.length) return null;
-    return h('div', { class: 'nav-group', 'data-kind': kind }, h('h2', {}, h('i'), KIND_NAMES[kind]),
-      list.map((p) => link(p.name, { screen: 'page', page: pageKey(p) }, view.screen === 'page' && view.page === pageKey(p),
+    return h('div', { class: 'nav-group' }, h('h2', {}, KIND_NAMES[kind]),
+      list.map((p) => link(p.name, iconEl(iconOf(p)), { screen: 'page', page: pageKey(p) }, view.screen === 'page' && view.page === pageKey(p),
         h('span', { class: 'count' }, String(p.sections.reduce((n, s) => n + s.rows.length, 0))))));
   });
   return [
     groups,
-    h('div', { class: 'nav-group' }, h('h2', {}, h('i'), 'More'),
-      link('Print', { screen: 'print' }, view.screen === 'print'),
-      link('Task file', { screen: 'text', textDraft: null, problems: [] }, view.screen === 'text'),
-      link('Setup', { screen: 'setup' }, view.screen === 'setup')),
+    h('div', { class: 'nav-group' }, h('h2', {}, 'More'),
+      link('Print', ui('print'), { screen: 'print' }, view.screen === 'print'),
+      link('Task file', ui('file'), { screen: 'text', textDraft: null, problems: [] }, view.screen === 'text'),
+      link('Setup', ui('settings'), { screen: 'setup' }, view.screen === 'setup')),
   ];
 }
 
-function taskRow(task, sheet, page, allSheets) {
-  const daily = KIND_OF[sheet.repeat] === 'daily';
-  const field = (prop, placeholder, cls) => h('input', {
-    class: cls, value: task[prop], placeholder, 'data-key': `${sheet.title}/${sheet.subtitle}/${sheet.tasks.indexOf(task)}/${prop}`,
-    'aria-label': placeholder,
+/** A field for a task's name or note, in the list and in the details. */
+function taskField(tag, task, prop, key, props) {
+  return h(tag, {
+    ...props,
+    'data-key': key,
+    value: tag === 'input' ? task[prop] : null,
+    onkeydown: (e) => {
+      if (tag !== 'textarea' || e.key !== 'Enter') return;
+      e.preventDefault(); // a name or a note is one line in the task file
+      e.target.blur();
+    },
     onchange: (e) => {
-      const value = e.target.value.trim();
+      const value = e.target.value.replace(/\s+/g, ' ').trim();
       if (prop === 'text' && !value) {
         e.target.value = task.text;
         return;
@@ -218,50 +251,124 @@ function taskRow(task, sheet, page, allSheets) {
       task[prop] = value;
       later(() => commit());
     },
-  });
-  const i = sheet.tasks.indexOf(task);
-  const move = (by) => {
-    sheet.tasks.splice(i, 1);
-    sheet.tasks.splice(i + by, 0, task);
+  }, tag === 'textarea' && task[prop]);
+}
+
+/** [0, 1, 2, 3, 4] -> 'mon–fri', [0, 2] -> 'mon, wed' */
+const daysLabel = (days) => (days.length > 2 && days.at(-1) - days[0] === days.length - 1
+  ? `${DAY_NAMES[days[0]]}–${DAY_NAMES[days.at(-1)]}` : days.map((d) => DAY_NAMES[d]).join(', '));
+
+const circles = (times) => h('span', { class: 'circles' }, Array.from({ length: times }, () => h('i')));
+
+function taskRow(task, sheet, group, index) {
+  const key = `${group}/${index}`;
+  const chosen = () => select(group, index);
+  return h('li', {
+    class: 'task',
+    'data-row': key,
+    onfocusin: chosen,
+    onclick: (e) => {
+      chosen();
+      if (!e.target.closest('input, .pic')) showDetails(true);
+    },
+  },
+  h('button', { class: `pic ${iconOf(task) && (knownSet.has(task.icon) || !task.icon) ? '' : 'missing'}`, title: 'Choose the picture', onclick: () => pickIcon(task) }, iconEl(iconOf(task))),
+  h('div', { class: 'words' },
+    taskField('input', task, 'text', `${key}/text`, { class: 'name', 'aria-label': 'Task' }),
+    h('div', { class: 'meta' },
+      taskField('input', task, 'note', `${key}/note`, { class: 'note', placeholder: 'Add a note', 'aria-label': 'Small note (a time, an amount)' }),
+      task.times > 1 && h('span', { class: 'pill', title: 'Circles' }, `×${task.times}`),
+      KIND_OF[sheet.repeat] === 'daily' && task.days.length < 7 && h('span', { class: 'pill days-text' }, daysLabel(task.days)))),
+  h('button', { class: 'icon-btn more', title: 'Details', 'aria-label': `Details of ${task.text}` }, ui('more')));
+}
+
+/** Everything about the selected task, next to the list. */
+function taskDetails(all, { group, index }) {
+  const sheet = all[group];
+  const task = sheet.tasks[index];
+  const prop = (icon, label, control) => h('div', { class: 'prop' }, ui(icon), h('span', {}, label), control);
+  const button = (icon, label, disabled, onclick) => h('button', {
+    class: 'icon-btn', title: label, 'aria-label': label, 'data-key': `details/${icon}`, disabled, onclick,
+  }, ui(icon));
+  const times = (by) => () => {
+    task.times += by;
     commit();
   };
-  return h('li', { class: 'task' },
-    h('button', { class: `pic ${iconOf(task) && (knownSet.has(task.icon) || !task.icon) ? '' : 'missing'}`, title: 'Choose the picture', onclick: () => pickIcon(task) }, iconEl(iconOf(task))),
-    h('div', { class: 'words' }, field('text', 'Task', 'name'), field('note', 'Small note (a time, an amount)', 'note')),
-    h('div', { class: 'opts' },
-      h('div', { class: 'stepper', title: 'Circles a day' },
-        h('button', { class: 'icon-btn', disabled: task.times <= 1, onclick: () => { task.times--; commit(); }, 'aria-label': 'Fewer circles' }, '−'),
-        h('span', { class: 'circles' }, Array.from({ length: task.times }, () => h('i'))),
-        h('button', { class: 'icon-btn', disabled: task.times >= 3, onclick: () => { task.times++; commit(); }, 'aria-label': 'More circles' }, '+')),
-      daily && h('div', { class: 'days', role: 'group', 'aria-label': 'Days it is on' }, DAY_NAMES.map((d, n) => h('button', {
-        class: `day ${task.days.includes(n) ? 'on' : ''}`, title: d, 'aria-pressed': String(task.days.includes(n)),
-        onclick: () => {
-          const days = task.days.includes(n) ? task.days.filter((x) => x !== n) : [...task.days, n].sort();
-          if (!days.length) return;
-          task.days = days;
-          commit();
+  /** Takes the task out of its place and puts it in another one. */
+  const moveTo = (target, at) => {
+    sheet.tasks.splice(index, 1);
+    target.tasks.splice(at, 0, task);
+    view.selected = { group: all.indexOf(target), index: at };
+    commit();
+  };
+  return [
+    h('div', { class: 'details-head' },
+      taskField('textarea', task, 'text', 'details/text', { rows: 1, 'aria-label': 'Task' }),
+      h('button', { class: 'icon-btn close', title: 'Close', 'aria-label': 'Close', onclick: () => showDetails(false) }, ui('close'))),
+    h('div', { class: 'props' },
+      prop('repeat', 'Repeats', h('span', { class: 'pill' }, REPEAT_NAMES[sheet.repeat])),
+      prop('picture', 'Picture', h('button', { class: 'btn', 'data-key': 'details/picture', onclick: () => pickIcon(task) },
+        knownSet.has(iconOf(task)) && iconEl(iconOf(task)), 'Change')),
+      prop('circles', 'Circles', h('div', { class: 'stepper' },
+        button('minus', 'Fewer circles', task.times <= 1, times(-1)), circles(task.times), button('plus', 'More circles', task.times >= 3, times(1)))),
+      all.length > 1 && prop('group', 'Group', h('select', {
+        class: 'input', 'aria-label': 'Move to another group', 'data-key': 'details/group',
+        onchange: (e) => {
+          const target = all[Number(e.target.value)];
+          moveTo(target, target.tasks.length);
         },
-      }, 'MTWTFSS'[n]))),
-      h('div', { class: 'tools' },
-        h('button', { class: 'icon-btn', disabled: i === 0, onclick: () => move(-1), title: 'Up' }, '↑'),
-        h('button', { class: 'icon-btn', disabled: i === sheet.tasks.length - 1, onclick: () => move(1), title: 'Down' }, '↓'),
-        allSheets.length > 1 && h('select', {
-          class: 'move', title: 'Move to another group', 'aria-label': 'Move to another group',
-          onchange: (e) => {
-            const target = allSheets[Number(e.target.value)];
-            sheet.tasks.splice(i, 1);
-            target.tasks.push(task);
-            commit();
-          },
-        }, h('option', { value: '', selected: true, disabled: true }, 'Move…'),
-        allSheets.map((s, n) => s !== sheet && h('option', { value: n }, `${s.title} · ${s.subtitle}`))),
-        h('button', {
-          class: 'icon-btn del', title: 'Remove',
+      }, all.map((s, n) => h('option', { value: String(n), selected: s === sheet }, `${s.title} · ${s.subtitle}`)))),
+      prop('order', 'Order', h('div', { class: 'stepper' },
+        button('up', 'Up', index === 0, () => moveTo(sheet, index - 1)),
+        button('down', 'Down', index === sheet.tasks.length - 1, () => moveTo(sheet, index + 1)))),
+      KIND_OF[sheet.repeat] === 'daily' && [
+        h('div', { class: 'prop-label' }, ui('days'), 'Days'),
+        h('div', { class: 'days', role: 'group', 'aria-label': 'Days it is on' }, DAY_NAMES.map((d, n) => h('button', {
+          class: `day ${task.days.includes(n) ? 'on' : ''}`, title: d, 'aria-pressed': String(task.days.includes(n)), 'data-key': `details/${d}`,
           onclick: () => {
-            sheet.tasks.splice(i, 1);
+            const days = task.days.includes(n) ? task.days.filter((x) => x !== n) : [...task.days, n].sort();
+            if (!days.length) return;
+            task.days = days;
             commit();
           },
-        }, '×'))));
+        }, 'MTWTFSS'[n])))]),
+    h('label', { class: 'details-note' }, h('span', { class: 'prop-label' }, ui('file'), 'Note'),
+      taskField('textarea', task, 'note', 'details/note', { class: 'input', rows: 3, placeholder: 'A time, an amount…' })),
+    h('button', {
+      class: 'btn quiet del',
+      onclick: () => {
+        sheet.tasks.splice(index, 1);
+        if (detailsOpen()) showDetails(false);
+        commit();
+      },
+    }, 'Remove task'),
+  ];
+}
+
+function select(group, index) {
+  if (view.selected?.group === group && view.selected.index === index) return;
+  view.selected = { group, index };
+  showSelected();
+}
+
+/** Marks the selected task in the list and fills in its details. With none selected here, that is the first one. */
+function showSelected() {
+  const rows = [...document.querySelectorAll('.task')];
+  const all = sheetsOf(model);
+  const { group, index } = view.selected || {};
+  // after removing the last task of a group, the one before it
+  const key = `${group}/${Math.min(index, (all[group]?.tasks.length ?? 0) - 1)}`;
+  const row = rows.find((el) => el.dataset.row === key) || rows[0];
+  for (const el of rows) el.classList.toggle('selected', el === row);
+  document.querySelector('.app').classList.toggle('with-details', !!row);
+  if (!row) {
+    if (detailsOpen()) showDetails(false);
+    $('details').replaceChildren();
+    return;
+  }
+  const [g, i] = row.dataset.row.split('/').map(Number);
+  view.selected = { group: g, index: i };
+  $('details').replaceChildren(...taskDetails(all, view.selected));
 }
 
 function pageScreen(pages) {
@@ -273,29 +380,37 @@ function pageScreen(pages) {
   }
   view.page = pageKey(page);
   const all = sheetsOf(model);
-  return h('div', { class: 'content-inner', 'data-kind': page.kind },
-    h('div', { class: 'page-head' }, h('div', { class: 'eyebrow' }, h('i'), KIND_NAMES[page.kind], page.print && ` · prints as ${page.print}`),
-      h('h1', {}, iconEl(iconOf(page)), page.name)),
-    page.sections.map((section) => {
-      const sheets = [...new Set(section.rows.map((r) => r.sheet))];
-      // a group with no tasks yet still shows, so it can get some
-      for (const s of all) if ((s.page || s.title) === page.name && KIND_OF[s.repeat] === page.kind && s.band === section.band && !sheets.includes(s)) sheets.push(s);
+  const kinds = KINDS.filter((kind) => pages.some((p) => p.kind === kind));
+  return h('div', { class: 'content-inner' },
+    h('div', { class: 'page-head' }, h('h1', {}, page.name),
+      h('p', {}, format(today(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), page.print && ` · prints as ${page.print}`),
+      h('div', { class: 'chips', role: 'group', 'aria-label': 'Kinds of page' }, kinds.map((kind) => h('button', {
+        class: 'chip', 'aria-current': kind === page.kind ? 'true' : null,
+        onclick: () => kind !== page.kind && go({ page: pageKey(pages.find((p) => p.kind === kind)) }),
+      }, KIND_NAMES[kind])))),
+    page.sections.map(({ band }) => {
+      // from the whole list, so a group with no tasks yet still shows and can get some
+      const sheets = all.filter((s) => (s.page || s.title) === page.name && KIND_OF[s.repeat] === page.kind && s.band === band);
       return h('section', { class: 'section' },
-        section.band && h('div', { class: 'band' }, section.band),
-        sheets.map((sheet) => h('div', { class: 'group' },
-          h('div', { class: 'cap' }, h('b', {}, sheet.title), ` · ${sheet.subtitle} · ${REPEAT_NAMES[sheet.repeat]}`),
-          h('ul', { class: 'rows' }, sheet.tasks.map((t) => taskRow(t, sheet, page, all))),
-          h('button', {
-            class: 'add',
-            onclick: () => {
-              sheet.tasks.push(newTask('New task'));
-              commit().then(() => {
-                const inputs = document.querySelectorAll('.task .name');
-                const input = [...inputs].find((el) => el.dataset.key === `${sheet.title}/${sheet.subtitle}/${sheet.tasks.length - 1}/text`);
-                input?.select();
-              });
-            },
-          }, '+ Add a task'))));
+        band && h('h2', {}, band),
+        sheets.map((sheet) => {
+          const group = all.indexOf(sheet);
+          const count = sheet.tasks.length;
+          return h('div', { class: 'group' },
+            h('div', { class: 'box' },
+              h('div', { class: 'box-head' },
+                h('div', {}, h('h3', {}, sheet.title), h('p', {}, [sheet.subtitle, REPEAT_NAMES[sheet.repeat]].filter(Boolean).join(' · '))),
+                h('span', {}, `${count} task${count === 1 ? '' : 's'}`)),
+              h('ul', { class: 'task-list' }, sheet.tasks.map((t, i) => taskRow(t, sheet, group, i)))),
+            h('button', {
+              class: 'btn primary add',
+              onclick: () => {
+                sheet.tasks.push(newTask('New task'));
+                view.selected = { group, index: count };
+                commit().then(() => document.querySelector(`[data-key="${group}/${count}/text"]`)?.select());
+              },
+            }, ui('plus'), 'Add task'));
+        }));
     }),
     page.others > 0 && h('p', { class: 'hint' }, `Ends with ${page.others} “other” row${page.others > 1 ? 's' : ''} to write in.`));
 }
@@ -336,7 +451,7 @@ async function printScreen(pages) {
     h('div', { class: 'page-head' }, h('h1', {}, 'Print')),
     h('div', { class: 'print-controls' },
       h('label', { class: 'field' }, 'Month', h('input', {
-        type: 'month', value: view.month, onchange: (e) => e.target.value && go({ month: e.target.value, fromHalf: null }),
+        class: 'input', type: 'month', value: view.month, onchange: (e) => e.target.value && go({ month: e.target.value, fromHalf: null }),
       })),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: fromHalf, onchange: (e) => go({ fromHalf: e.target.checked }) }),
         'Daily sheets from the 17th only'),
@@ -348,7 +463,7 @@ async function printScreen(pages) {
           render();
         },
       }), set.name))),
-      h('button', { class: 'btn primary', onclick: () => window.print(), disabled: !chosen.length }, 'Print')),
+      h('button', { class: 'btn primary', onclick: () => window.print(), disabled: !chosen.length }, ui('print'), 'Print')),
     h('p', { class: 'hint' }, 'Print at 100% / Actual size, never “Fit to page”. Daily sheets: two-sided, flip on short edge',
       fromHalf ? ' (from the 17th: one-sided).' : '.', ' Weekly, monthly and seasonal: one-sided.',
       s.country ? '' : ' Choose your country in Setup to cross out bank holidays on workday tasks.'),
@@ -358,7 +473,7 @@ async function printScreen(pages) {
 function textScreen() {
   const draft = view.textDraft ?? local.doc?.text ?? '';
   // a textarea takes its text from inside it: a value attribute does nothing
-  const area = h('textarea', { spellcheck: false, oninput: (e) => { view.textDraft = e.target.value; } }, draft);
+  const area = h('textarea', { class: 'input file', 'aria-label': 'Task file', spellcheck: false, oninput: (e) => { view.textDraft = e.target.value; } }, draft);
   return h('div', { class: 'content-inner wide' },
     h('div', { class: 'page-head' }, h('h1', {}, 'Task file'),
       h('p', {}, 'Every task, group and page in one text. How it is written is explained in ', h('a', { href: 'example-tasks.txt', target: '_blank' }, 'the example'), '.')),
@@ -404,11 +519,11 @@ function syncPanel() {
         ? `The list is locked with it before it leaves this device. Both of you use the same one. At least ${PASSWORD_LENGTH} characters; it can’t be recovered or changed later.`
         : `Signed in as ${email}. Type the password you both use.`),
       h('input', {
-        type: 'password', autocomplete: isNew ? 'new-password' : 'current-password', minLength: isNew ? PASSWORD_LENGTH : 1, maxLength: 200, required: true,
+        class: 'input', type: 'password', autocomplete: isNew ? 'new-password' : 'current-password', minLength: isNew ? PASSWORD_LENGTH : 1, maxLength: 200, required: true,
         'aria-label': 'Password', oninput: (e) => { password = e.target.value; },
       }),
       isNew && h('input', {
-        type: 'password', autocomplete: 'new-password', maxLength: 200, required: true, 'aria-label': 'Password again', placeholder: 'Again',
+        class: 'input', type: 'password', autocomplete: 'new-password', maxLength: 200, required: true, 'aria-label': 'Password again', placeholder: 'Again',
         oninput: (e) => { again = e.target.value; },
       }),
       h('p', { class: 'problem' }),
@@ -431,10 +546,11 @@ async function setupScreen() {
     syncPanel(),
     h('section', { class: 'card' }, h('h2', {}, 'Sheets'),
       h('label', { class: 'field' }, 'Country, for bank holidays on workday tasks', h('select', {
+        class: 'input',
         onchange: (e) => commit(local.doc?.text, { ...s, country: e.target.value }),
       }, h('option', { value: '' }, 'None'), countries.map(([code, name]) => h('option', { value: code, selected: code === s.country }, name)))),
       h('label', { class: 'field' }, 'Started on (weekly sheets hold 15 weeks and yearly ones 12 months from here)', h('input', {
-        type: 'date', value: s.started, onchange: (e) => e.target.value && commit(local.doc?.text, { ...s, started: e.target.value }),
+        class: 'input', type: 'date', value: s.started, onchange: (e) => e.target.value && commit(local.doc?.text, { ...s, started: e.target.value }),
       }))),
     h('section', { class: 'card' }, h('h2', {}, 'Task file'),
       h('p', {}, 'Bring in a whole list at once, or save a copy.'),
@@ -488,6 +604,7 @@ async function render() {
   if (n !== rendering) return; // a newer one is on its way
   $('nav').replaceChildren(...nav(pages).flat().filter(Boolean));
   $('main').replaceChildren(screen);
+  showSelected();
   const shared = {
     on: local.unsent ? 'Sending…' : 'Shared', connecting: 'Connecting…', password: 'Waiting for the shared password',
     error: `Saved on this device only. ${sync.problem}`,
@@ -499,13 +616,27 @@ async function render() {
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus();
 }
 
-/** Runs after the browser has moved the focus on, so the next field keeps it. */
-const later = (fn) => setTimeout(fn);
+/** Runs after the browser has moved the focus on, and after a click has landed, so what was pressed is still there. */
+let pressed = false;
+const later = (fn) => (pressed ? document.addEventListener('released', () => setTimeout(fn), { once: true }) : setTimeout(fn));
+document.addEventListener('pointerdown', (e) => {
+  pressed = true;
+  if (detailsOpen() && !e.target.closest('#details, dialog')) showDetails(false);
+}, true);
+for (const end of ['pointerup', 'pointercancel']) {
+  document.addEventListener(end, () => {
+    pressed = false;
+    document.dispatchEvent(new Event('released'));
+  }, true);
+}
 
 $('menu').onclick = () => showMenu(!menuOpen());
 matchMedia('(max-width: 760px)').onchange = () => showMenu(false);
+besideTasks.onchange = () => detailsOpen() && showDetails(false);
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !menuOpen()) return;
+  if (e.key !== 'Escape' || $('dialog').open) return;
+  if (detailsOpen()) showDetails(false);
+  if (!menuOpen()) return;
   showMenu(false);
   $('menu').focus();
 });
