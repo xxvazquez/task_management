@@ -1,12 +1,12 @@
 // Keeps the task list the same on every device. It is saved on this device first, so nothing is lost offline,
 // then sent locked with the shared password. In the database: meta { salt, check } and doc, all but the salt encrypted.
-// doc is { text, settings, at }: the whole list, so the last change sent wins. When both devices changed it,
-// the person chooses which to keep.
+// doc is { text, settings, id }: the whole list, id a random name for this version. A device only writes over the version it last saw, so two devices
+// can't overwrite each other; when both changed it, the person chooses which to keep.
 import { decrypt, encrypt, makeKeys, newSalt } from '../demo/js/crypto.js';
 
 export class Sync extends EventTarget {
   /**
-   * local: { doc, unsent, base, keys, save(doc, unsent), setBase(at), setKeys(keys) } (see app.js)
+   * local: { doc, unsent, base, keys, save(doc, unsent), setBase(id), setKeys(keys) } (see app.js)
    * connect: returns the remote side, see demo/js/firebase.js
    * choose(theirs): asked when both sides changed; returns true to take theirs.
    */
@@ -18,6 +18,7 @@ export class Sync extends EventTarget {
     this.email = '';
     this.isNew = false;
     this.work = Promise.resolve();
+    this.seen = null; // the locked list last seen in the database: writes only go over this one
   }
 
   set(state, problem = '') {
@@ -94,7 +95,7 @@ export class Sync extends EventTarget {
         }
       }
       await this.local.setKeys({ salt, keys });
-      await this.local.setBase(0); // the first time, both sides count as changed
+      await this.local.setBase(''); // the first time, both sides count as changed
       this.begin({ salt, keys });
       return '';
     } catch (error) {
@@ -106,6 +107,7 @@ export class Sync extends EventTarget {
   begin({ salt, keys }) {
     this.unwatch?.();
     this.keys = keys;
+    this.seen = null;
     this.unwatch = this.remote.watch((root) => {
       this.latest = root;
       this.work = this.work.then(() => this.receive(salt)).catch((error) => this.fail(error));
@@ -124,20 +126,28 @@ export class Sync extends EventTarget {
       this.set('error', 'The shared tasks were reset. Sign in again.');
       return;
     }
-    const theirs = root.doc ? await decrypt(this.keys, 'doc', root.doc) : null;
     if (this.state !== 'on') this.set('on');
-    if (!theirs || theirs.at === local.base) {
+    const text = root.doc ?? null;
+    if (text === this.seen) {
+      await this.send();
+      return;
+    }
+    const theirs = text && await decrypt(this.keys, 'doc', text);
+    if (!theirs || theirs.id === local.base) {
+      this.seen = text; // nothing new: this device sent it, or already has it
       await this.send();
       return;
     }
     if (local.unsent && local.doc.text !== theirs.text && !await this.choose(theirs)) {
       // Keep this device's list: it goes on top of theirs
-      await local.setBase(theirs.at);
+      this.seen = text;
+      await local.setBase(theirs.id);
       await this.send();
       return;
     }
     await local.save(theirs, false);
-    await local.setBase(theirs.at);
+    await local.setBase(theirs.id);
+    this.seen = text;
     this.dispatchEvent(new Event('received'));
   }
 
@@ -146,24 +156,35 @@ export class Sync extends EventTarget {
     const { local } = this;
     if (!this.unwatch || !local.unsent || this.sending) return;
     this.sending = true;
+    const expected = this.seen;
+    let again = false;
     try {
-      const doc = { ...local.doc, at: Date.now() };
-      await this.remote.update({ doc: await encrypt(this.keys, 'doc', doc) });
-      await local.setBase(doc.at);
-      if (local.doc.text === doc.text && local.doc.settings === doc.settings) await local.save(local.doc, false);
-      this.dispatchEvent(new Event('change'));
+      const doc = { ...local.doc, id: crypto.randomUUID() };
+      const text = await encrypt(this.keys, 'doc', doc);
+      if (await this.remote.swap('doc', expected, text)) {
+        this.seen = text;
+        await local.setBase(doc.id);
+        if (local.doc.text === doc.text && local.doc.settings === doc.settings) await local.save(local.doc, false);
+        this.dispatchEvent(new Event('change'));
+        again = local.unsent; // changed again while sending
+      } else {
+        // Someone else wrote first: their list arrives through watch() and receive() asks which to keep.
+        // If it already arrived while this was sending, try again on top of it.
+        again = this.seen !== expected;
+      }
     } catch (error) {
-      this.fail(error);
+      this.fail(error); // stays unsent; tried again with the next change or sign-in
     } finally {
       this.sending = false;
     }
-    if (local.unsent) this.send(); // changed again while sending
+    if (again) await this.send();
   }
 
   /** Stops syncing on this device. The list stays here and in the database. */
   async stop() {
     this.unwatch?.();
     this.unwatch = null;
+    this.seen = null;
     await this.local.setKeys(null);
     await this.remote?.signOut();
     this.set('off');

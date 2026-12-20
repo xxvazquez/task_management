@@ -11,6 +11,8 @@ import {
 } from './tasks.js';
 
 const $ = (id) => document.getElementById(id);
+/** Anyone who can read the database could try passwords offline, so short ones aren't allowed. */
+const PASSWORD_LENGTH = 12;
 const KIND_NAMES = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', seasonal: 'Seasonal' };
 const REPEAT_NAMES = {
   daily: 'every day', weekdays: 'workdays', weekly: 'every week', monthly: 'every month', quarterly: 'every 3 months', 'twice-yearly': 'every 6 months',
@@ -42,16 +44,16 @@ const keep = (key, value) => localStorage.setItem(`paper/${key}`, JSON.stringify
 const local = {
   doc: read('doc', null),
   unsent: read('unsent', false),
-  base: read('base', 0),
+  base: read('base', ''),
   keys: await storage.get('kv', 'keys'),
   async save(doc, unsent) {
     Object.assign(this, { doc, unsent });
     keep('doc', doc);
     keep('unsent', unsent);
   },
-  async setBase(at) {
-    this.base = at;
-    keep('base', at);
+  async setBase(id) {
+    this.base = id;
+    keep('base', id);
   },
   async setKeys(keys) {
     this.keys = keys;
@@ -350,19 +352,29 @@ function syncPanel() {
   const { state, problem, email, isNew } = sync;
   if (state === 'password') {
     let password = '';
+    let again = '';
     const submit = async (e) => {
       e.preventDefault();
-      const p = await sync.unlock(password);
-      if (p) {
-        e.target.querySelector('.problem').textContent = p;
+      const shown = e.target.querySelector('.problem');
+      if (isNew && password !== again) {
+        shown.textContent = 'The two passwords are different.';
+        return;
       }
+      shown.textContent = await sync.unlock(password);
     };
     return h('form', { class: 'card', onsubmit: submit },
       h('h2', {}, isNew ? 'Choose a shared password' : 'The shared password'),
       h('p', {}, isNew
-        ? 'The list is locked with it before it leaves this device. Both of you use the same one. It can’t be recovered.'
+        ? `The list is locked with it before it leaves this device. Both of you use the same one. At least ${PASSWORD_LENGTH} characters; it can’t be recovered or changed later.`
         : `Signed in as ${email}. Type the password you both use.`),
-      h('input', { type: 'password', autocomplete: isNew ? 'new-password' : 'current-password', minLength: 8, required: true, oninput: (e) => { password = e.target.value; } }),
+      h('input', {
+        type: 'password', autocomplete: isNew ? 'new-password' : 'current-password', minLength: isNew ? PASSWORD_LENGTH : 1, maxLength: 200, required: true,
+        'aria-label': 'Password', oninput: (e) => { password = e.target.value; },
+      }),
+      isNew && h('input', {
+        type: 'password', autocomplete: 'new-password', maxLength: 200, required: true, 'aria-label': 'Password again', placeholder: 'Again',
+        oninput: (e) => { again = e.target.value; },
+      }),
       h('p', { class: 'problem' }),
       h('div', { class: 'buttons' }, h('button', { class: 'btn primary' }, isNew ? 'Set the password' : 'Open'), h('button', { class: 'btn', type: 'button', onclick: () => sync.stop() }, 'Cancel')));
   }
@@ -440,7 +452,12 @@ async function render() {
   if (n !== rendering) return; // a newer one is on its way
   $('nav').replaceChildren(...nav(pages).flat().filter(Boolean));
   $('main').replaceChildren(screen);
-  $('state').textContent = sync.state === 'on' ? (local.unsent ? 'Sending…' : 'Shared') : local.doc ? 'Saved on this device' : '';
+  const shared = {
+    on: local.unsent ? 'Sending…' : 'Shared', connecting: 'Connecting…', password: 'Waiting for the shared password',
+    error: `Saved on this device only. ${sync.problem}`,
+  }[sync.state];
+  $('state').textContent = shared || (local.doc ? 'Saved on this device' : '');
+  $('state').classList.toggle('bad', sync.state === 'error');
   $('undo').disabled = !history.back.length;
   $('redo').disabled = !history.forward.length;
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus();

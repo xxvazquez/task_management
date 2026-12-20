@@ -33,6 +33,8 @@ export function connect(root = 'spaces/home') {
       get: async (path) => (await db.get(at(path))).val(),
       /** Writes only when nothing is there yet. Returns whether it did. */
       create: async (path, value) => (await db.runTransaction(at(path), (now) => (now === null ? value : undefined))).committed,
+      /** Writes only when the value there is still "expected" (null: nothing). Returns whether it did. */
+      swap: async (path, expected, value) => (await db.runTransaction(at(path), (now) => ((now ?? null) === expected ? value : undefined), { applyLocally: false })).committed,
       /** Writes several places at once; null removes. */
       update: (values) => db.update(base, values),
       watch: (onValue, onError) => db.onValue(base, (snapshot) => onValue(snapshot.val()), onError),

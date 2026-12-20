@@ -27,14 +27,15 @@ how pages, bands and print sets are written.
 ## Your data
 The list is kept in your browser. Sign in with Google in **Setup** to have the same list on every device: it is locked
 with your shared password before it leaves the device, and stored in a Firebase Realtime Database. Without the password
-nobody can read it, and it can't be recovered. When both devices changed the list before they could share it, you choose
-which to keep. Save a copy of the task file now and then in **Setup**.
+nobody can read it, and it can't be recovered or changed later. A device only writes over the version it last saw, so when both of you
+changed the list at once, you choose which to keep. Save a copy of the task file now and then in **Setup**.
 
 Bank holidays are looked up at [date.nager.at](https://date.nager.at), which only gets the country and the year.
 
 To sync your own copy, put your Firebase project in `demo/js/firebase.js` and in the security policy of both
 `index.html` files, turn on Google sign-in, add your site to the authorised domains, and only allow your accounts to read
-and write `spaces/paper` (and `spaces/home` for the demo) in the database rules.
+and write `spaces/paper` (and `spaces/home` for the demo) in the database rules, with
+`spaces/paper/meta` writable only while it is empty.
 
 ## Change it
 Plain HTML, CSS and JavaScript, no build step. `npm test` runs the checks (Node 20 or newer).

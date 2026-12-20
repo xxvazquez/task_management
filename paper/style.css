@@ -48,6 +48,8 @@ a { color: var(--teal); }
 .topbar { position: sticky; top: 0; z-index: 3; height: 52px; display: flex; align-items: center; gap: 4px; padding: 0 16px 0 24px;
   background: rgba(255, 255, 255, .9); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
 .state { margin-right: auto; font-size: 13px; color: var(--ink-3); }
+.state.bad { color: var(--bad); }
+.card input[type="password"] + input[type="password"] { display: block; }
 .content { padding: 40px 48px 160px; }
 .content-inner { max-width: 760px; margin: 0 auto; }
 .content-inner.wide { max-width: 1240px; }

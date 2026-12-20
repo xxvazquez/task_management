@@ -24,6 +24,12 @@ function database() {
       Object.assign(data, values);
       tell();
     },
+    swap: async (path, expected, value) => {
+      if ((data[path] ?? null) !== expected) return false;
+      data[path] = value;
+      tell();
+      return true;
+    },
     watch: (onValue) => {
       watchers.add(onValue);
       onValue(structuredClone(data));
@@ -34,9 +40,9 @@ function database() {
 
 function device(doc = null, unsent = false) {
   return {
-    doc, unsent, base: 0, keys: null,
+    doc, unsent, base: '', keys: null,
     async save(d, u) { Object.assign(this, { doc: d, unsent: u }); },
-    async setBase(at) { this.base = at; },
+    async setBase(id) { this.base = id; },
     async setKeys(k) { this.keys = k; },
   };
 }
@@ -87,4 +93,36 @@ test('a wrong password is refused', async () => {
   await sync.signIn();
   assert.equal(sync.state, 'password');
   assert.equal(await sync.unlock('not it at all'), 'That is not the password.');
+});
+
+test('two devices sending at the same moment never lose a change silently', async () => {
+  const connect = database();
+  const a = device({ text: 'start\n', settings: {} }, true);
+  const syncA = await join(connect, a);
+  let asked = 0;
+  const b = device();
+  const syncB = await join(connect, b, async () => { asked++; return false; });
+  await a.save({ ...a.doc, text: 'from a\n' }, true);
+  await b.save({ ...b.doc, text: 'from b\n' }, true);
+  await Promise.all([syncA.send(), syncB.send()]);
+  await settle(syncA);
+  await settle(syncB);
+  await settle(syncA);
+  // Only one list can win, so someone has to have been asked; both devices end with the same list
+  assert.equal(asked, 1, `nobody was asked; lists now: ${a.doc.text} / ${b.doc.text}`);
+  assert.equal(a.doc.text, b.doc.text);
+});
+
+test('a failed write is not shown as shared, and is not retried in a loop', async () => {
+  const connect = database();
+  const a = device({ text: 'start\n', settings: {} }, true);
+  const sync = await join(connect, a);
+  let tries = 0;
+  sync.remote.swap = async () => { tries++; throw new Error('offline'); };
+  await a.save({ ...a.doc, text: 'changed\n' }, true);
+  await sync.send();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(tries, 1);
+  assert.equal(a.unsent, true);
+  assert.equal(sync.state, 'error');
 });
